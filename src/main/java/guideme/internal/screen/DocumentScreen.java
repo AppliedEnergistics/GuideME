@@ -112,7 +112,7 @@ public abstract class DocumentScreen extends IndepentScaleScreen implements Guid
             effectiveScale = reducedEffectiveScale;
         }
 
-        return (float) (effectiveScale / currentScale);
+        return (float) effectiveScale / currentScale;
     }
 
     protected final void ensureDocumentLayout() {
