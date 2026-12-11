@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
+import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -36,10 +37,12 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.CardinalLighting;
@@ -50,6 +53,7 @@ import net.neoforged.neoforge.client.config.NeoForgeClientConfig;
 import net.neoforged.neoforge.client.submit.RenderPhaseKeys;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 public class GuidebookLevelRenderer {
 
@@ -371,8 +375,25 @@ public class GuidebookLevelRenderer {
                 poseStack.translate(sectionPos.minBlockX(), sectionPos.minBlockY(), sectionPos.minBlockZ());
                 var sectionPose = poseStack.last().copy();
                 poseStack.popPose();
-                FluidRenderer.Output fluidOutput = layer -> new LiquidVertexConsumer(block.consumer(layer),
-                        sectionPose);
+                FluidRenderer.Output fluidOutput = (layer, fx, fy, fz, quad, tintColor, brightness, lightCoords) -> {
+                    var consumer = block.consumer(layer);
+                    var normal = sectionPose.transformNormal(quad.direction().getUnitVec3f(), new Vector3f());
+                    int vertexColor = ARGB.scaleRGB(tintColor, (short) brightness);
+                    var matrix = sectionPose.pose();
+                    var vertexPos = new Vector3f();
+                    for (int vertex = 0; vertex < 4; vertex++) {
+                        var qPos = quad.position(vertex);
+                        matrix.transformPosition(qPos.x() + fx, qPos.y() + fy, qPos.z() + fz, vertexPos);
+                        long packedUv = quad.packedUV(vertex);
+                        consumer.addVertex(
+                                vertexPos.x(), vertexPos.y(), vertexPos.z(),
+                                vertexColor,
+                                UVPair.unpackU(packedUv), UVPair.unpackV(packedUv),
+                                OverlayTexture.NO_OVERLAY,
+                                lightCoords,
+                                normal.x(), normal.y(), normal.z());
+                    }
+                };
 
                 var customRenderer = fluidModel.customRenderer();
                 if (customRenderer == null || !customRenderer.renderFluid(fluidRenderer, fluidState, level, pos,

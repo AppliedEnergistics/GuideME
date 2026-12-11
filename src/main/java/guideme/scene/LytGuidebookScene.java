@@ -84,14 +84,14 @@ public class LytGuidebookScene extends LytBox {
         zoomInButton = new LytWidget(new GuideIconButton(0, 0, GuideIconButton.Role.ZOOM_IN, () -> {
             if (scene != null) {
                 var currentZoom = scene.getCameraSettings().getZoom();
-                currentZoom = Mth.clamp(currentZoom + 0.5f, 0.1f, 8f);
+                currentZoom = Math.clamp(currentZoom + 0.5f, 0.1f, 8f);
                 scene.getCameraSettings().setZoom(currentZoom);
             }
         }));
         zoomOutButton = new LytWidget(new GuideIconButton(0, 0, GuideIconButton.Role.ZOOM_OUT, () -> {
             if (scene != null) {
                 var currentZoom = scene.getCameraSettings().getZoom();
-                currentZoom = Mth.clamp(currentZoom - 0.5f, 0.1f, 8f);
+                currentZoom = Math.clamp(currentZoom - 0.5f, 0.1f, 8f);
                 scene.getCameraSettings().setZoom(currentZoom);
             }
         }));

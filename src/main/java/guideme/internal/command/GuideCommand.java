@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import guideme.Guides;
 import guideme.GuidesCommon;
 import java.util.Collection;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -19,7 +20,7 @@ public final class GuideCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         var rootCommand = Commands.literal("guideme");
         rootCommand
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("open")
                         .then(
                                 Commands.argument("targets", EntityArgument.players())
@@ -50,7 +51,7 @@ public final class GuideCommand {
                                         )));
 
         rootCommand
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("give")
                         .then(
                                 Commands.argument("targets", EntityArgument.players())

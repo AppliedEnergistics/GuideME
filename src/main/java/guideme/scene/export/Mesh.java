@@ -1,10 +1,10 @@
 package guideme.scene.export;
 
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
 import java.nio.ByteBuffer;
 import java.util.Objects;
 import java.util.function.IntFunction;
@@ -46,8 +46,15 @@ record Mesh(MeshData.DrawState drawState,
         if (samplers.isEmpty()) {
             return Stream.of(); // No textures
         }
-        var texture = textureManager.getTexture(samplers.get(0).texture());
-        if (!(texture instanceof TextureAtlas textureAtlas)) {
+        var samplerTextureId = samplers.get(0).texture();
+        var foundAtlas = new TextureAtlas[1];
+        Minecraft.getInstance().getAtlasManager().forEach((id, atlas) -> {
+            if (atlas.location().equals(samplerTextureId)) {
+                foundAtlas[0] = atlas;
+            }
+        });
+        var textureAtlas = foundAtlas[0];
+        if (textureAtlas == null) {
             return Stream.of(); // Only atlases can have sprites
         }
 
@@ -121,7 +128,7 @@ record Mesh(MeshData.DrawState drawState,
     }
 
     private Vector2f getUV(int index, int offset, VertexFormatElement uvElement) {
-        var stride = drawState.format().getVertexSize();
+        var stride = renderType.format().getVertexSize();
         var dataStart = index * stride + offset;
         return new Vector2f(
                 readFloat(uvElement.format(), dataStart),

@@ -48,30 +48,29 @@ public class LytWidget extends LytBlock implements InteractiveElement {
         }
 
         var mouseHandler = minecraft.mouseHandler;
+        var window = minecraft.getWindow();
         // We use screen here so it accounts for our gui-scale independent scaling screen.
-        var xScale = (double) minecraft.gui.screen().width / (double) minecraft.getWindow().getScreenWidth();
-        var yScale = (double) minecraft.gui.screen().height / (double) minecraft.getWindow().getScreenHeight();
-        var mouseX = mouseHandler.xpos() * xScale;
-        var mouseY = mouseHandler.ypos() * yScale;
+        var xScale = (double) minecraft.gui.screen().width / (double) window.getGuiScaledWidth();
+        var yScale = (double) minecraft.gui.screen().height / (double) window.getGuiScaledHeight();
+        var mouseX = mouseHandler.getScaledXPos(window) * xScale;
+        var mouseY = mouseHandler.getScaledYPos(window) * yScale;
 
         var mouseDocPos = uiHost.getDocumentPoint(mouseX, mouseY);
 
         // This is a bit of a hack, but since scissor checks break out of the scaled environment,
         // we pass the scaled gui graphics to the widget to fix calls to containsPointInScissor
         GuiGraphicsExtractor guiGraphics = context.guiGraphics();
-        if (minecraft.gui.screen() instanceof IndepentScaleScreen indepentScaleScreen) {
-            guiGraphics = new ScaledGuiGraphics(minecraft, guiGraphics.pose(),
-                    guiGraphics.guiRenderState,
-                    guiGraphics.mouseX,
-                    guiGraphics.mouseY,
-                    (float) indepentScaleScreen.getEffectiveScale());
-        }
-        widget.extractRenderState(
-                guiGraphics,
+        float scale = minecraft.gui.screen() instanceof IndepentScaleScreen indepentScaleScreen
+                ? (float) indepentScaleScreen.getEffectiveScale()
+                : 1.0f;
+        var widgetGraphics = new ScaledGuiGraphics(minecraft,
+                guiGraphics.guiRenderState,
                 mouseDocPos != null ? mouseDocPos.x() : -100,
                 mouseDocPos != null ? mouseDocPos.y() : -100,
-                // Using real-time here since the game may pause in the background
-                minecraft.getDeltaTracker().getRealtimeDeltaTicks());
+                scale);
+        widgetGraphics.pose().set(guiGraphics.pose());
+        widget.extractRenderState(widgetGraphics);
+        widgetGraphics.extractDeferredElements();
     }
 
     private void updateWidgetPosition() {

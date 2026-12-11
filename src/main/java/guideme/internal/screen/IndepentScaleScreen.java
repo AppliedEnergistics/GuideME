@@ -37,24 +37,28 @@ public abstract class IndepentScaleScreen extends Screen {
     }
 
     @Override
-    public final void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public final void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int virtualMouseX = toVirtual(guiGraphics.mouseX());
+        int virtualMouseY = toVirtual(guiGraphics.mouseY());
+        float partialTick = guiGraphics.partialTicks();
+
         var scaledGraphics = new ScaledGuiGraphics(
                 Minecraft.getInstance(),
-                guiGraphics.pose(),
                 guiGraphics.guiRenderState,
-                mouseX,
-                mouseY,
+                virtualMouseX,
+                virtualMouseY,
                 (float) this.effectiveScale);
+        scaledGraphics.pose().set(guiGraphics.pose());
 
-        var renderContext = new SimpleRenderContext(guiGraphics);
+        var renderContext = new SimpleRenderContext(scaledGraphics);
 
         scaledGraphics.pose().pushMatrix();
         // This scale has to be uniform, otherwise items rendered with it will have messed up normals (and broken
         // lighting)
         scaledGraphics.pose().scale((float) effectiveScale, (float) effectiveScale);
-        scaledExtractRenderState(scaledGraphics, renderContext, toVirtual(mouseX), toVirtual(mouseY), partialTick);
+        scaledExtractRenderState(scaledGraphics, renderContext, virtualMouseX, virtualMouseY, partialTick);
 
-        scaledGraphics.extractDeferredElements(toVirtual(mouseX), toVirtual(mouseY), partialTick);
+        scaledGraphics.extractDeferredElements();
 
         scaledGraphics.pose().popMatrix();
     }
@@ -62,7 +66,7 @@ public abstract class IndepentScaleScreen extends Screen {
     protected void scaledExtractRenderState(GuiGraphicsExtractor guiGraphics, RenderContext context, int mouseX,
             int mouseY,
             float partialTick) {
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     @Override

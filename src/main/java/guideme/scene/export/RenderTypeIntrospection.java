@@ -27,7 +27,7 @@ final class RenderTypeIntrospection {
                 break;
             }
             var textureId = binding.location();
-            var texture = Minecraft.getInstance().getTextureManager().getTexture(textureId).getTexture();
+            var texture = Minecraft.getInstance().getTextureManager().getTexture(textureId).textureView().texture();
             var sampler = binding.sampler().get();
             // The web viewer uses this for magnification, so base it on the mag filter. The block atlas samplers
             // use LINEAR only for minification (mipmapping) and NEAREST for magnification.

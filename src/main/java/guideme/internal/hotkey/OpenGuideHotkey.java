@@ -103,7 +103,7 @@ public final class OpenGuideHotkey {
             progress -= minecraft.getDeltaTracker().getRealtimeDeltaTicks();
         }
         progress /= (float) TICKS_TO_OPEN;
-        var component = makeProgressBar(Mth.clamp(progress, 0, 1));
+        var component = makeProgressBar(Math.clamp(progress, 0f, 1f));
         // It may happen that we're the only line
         if (lines.isEmpty()) {
             lines.add(component);

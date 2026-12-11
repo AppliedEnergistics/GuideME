@@ -3,7 +3,7 @@ package guideme.internal.command;
 import static com.mojang.brigadier.builder.LiteralArgumentBuilder.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -24,6 +24,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -97,7 +98,7 @@ public final class StructureCommands {
     private static void registerPlaceAllStructures(LiteralArgumentBuilder<CommandSourceStack> rootCommand) {
         LiteralArgumentBuilder<CommandSourceStack> subcommand = literal("placeallstructures");
         // Only usable on singleplayer worlds and only by the local player (in case it is opened to LAN)
-        subcommand = subcommand.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        subcommand = subcommand.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
 
         subcommand.then(Commands.argument("origin", BlockPosArgument.blockPos())
                 .executes(context -> {
@@ -138,7 +139,7 @@ public final class StructureCommands {
         LiteralArgumentBuilder<CommandSourceStack> importSubcommand = literal("importstructure");
         // Only usable on singleplayer worlds and only by the local player (in case it is opened to LAN)
         importSubcommand
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("origin", BlockPosArgument.blockPos())
                         .executes(context -> {
                             var level = getIntegratedServerLevel(context);
@@ -319,11 +320,11 @@ public final class StructureCommands {
         LiteralArgumentBuilder<CommandSourceStack> exportSubcommand = literal("exportstructure");
         // Only usable on singleplayer worlds and only by the local player (in case it is opened to LAN)
         exportSubcommand
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("origin", BlockPosArgument.blockPos())
-                        .then(Commands.argument("sizeX", IntegerArgumentType.integer(1))
-                                .then(Commands.argument("sizeY", IntegerArgumentType.integer(1))
-                                        .then(Commands.argument("sizeZ", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("sizeX", IntegerArgument.integer(1))
+                                .then(Commands.argument("sizeY", IntegerArgument.integer(1))
+                                        .then(Commands.argument("sizeZ", IntegerArgument.integer(1))
                                                 .executes(context -> {
                                                     var level = getIntegratedServerLevel(context);
                                                     if (level == null) {
@@ -331,9 +332,9 @@ public final class StructureCommands {
                                                     }
 
                                                     var origin = BlockPosArgument.getBlockPos(context, "origin");
-                                                    var sizeX = IntegerArgumentType.getInteger(context, "sizeX");
-                                                    var sizeY = IntegerArgumentType.getInteger(context, "sizeY");
-                                                    var sizeZ = IntegerArgumentType.getInteger(context, "sizeZ");
+                                                    var sizeX = IntegerArgument.getInteger(context, "sizeX");
+                                                    var sizeY = IntegerArgument.getInteger(context, "sizeY");
+                                                    var sizeZ = IntegerArgument.getInteger(context, "sizeZ");
                                                     var size = new Vec3i(sizeX, sizeY, sizeZ);
                                                     exportStructure(context.getSource(), level, origin, size);
                                                     return 0;
@@ -374,11 +375,11 @@ public final class StructureCommands {
                                 1 + to.getY() - origin.getY(),
                                 1 + to.getZ() - origin.getZ());
 
-                        var structureTemplate = new StructureTemplate();
-                        structureTemplate.fillFromWorld(
+                        var structureTemplate = StructureTemplate.createFromWorld(
                                 level,
                                 origin,
                                 actualSize,
+                                "?",
                                 false,
                                 List.of());
 

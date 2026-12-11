@@ -330,7 +330,9 @@ class GuideNavBarTest {
             iconDraws.clear();
             indicatorDraws.clear();
             filledRects.clear();
-            navBar.extractWidgetRenderState(graphics, mouseX, mouseY, 0);
+            when(graphics.mouseX()).thenReturn(mouseX);
+            when(graphics.mouseY()).thenReturn(mouseY);
+            navBar.extractWidgetRenderState(graphics);
         }
 
         private List<String> titles() {

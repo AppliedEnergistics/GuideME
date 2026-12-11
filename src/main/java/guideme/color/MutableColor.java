@@ -98,17 +98,17 @@ public final class MutableColor implements ColorValue {
     }
 
     public MutableColor setRed(float r) {
-        this.r = Mth.clamp(r, 0, 1);
+        this.r = Math.clamp(r, 0f, 1f);
         return this;
     }
 
     public MutableColor setGreen(float g) {
-        this.g = Mth.clamp(g, 0, 1);
+        this.g = Math.clamp(g, 0f, 1f);
         return this;
     }
 
     public MutableColor setBlue(float b) {
-        this.b = Mth.clamp(b, 0, 1);
+        this.b = Math.clamp(b, 0f, 1f);
         return this;
     }
 
@@ -154,11 +154,11 @@ public final class MutableColor implements ColorValue {
     }
 
     private static int toByte(float v) {
-        return Mth.clamp(Math.round(v * 255), 0, 255);
+        return Math.clamp(Math.round(v * 255), 0, 255);
     }
 
     private static float fromByte(int v) {
-        return Mth.clamp(v / 255f, 0f, 1f);
+        return Math.clamp(v / 255f, 0f, 1f);
     }
 
     public MutableColor lighter(float percentage) {
@@ -173,7 +173,7 @@ public final class MutableColor implements ColorValue {
 
     private void addLuminance(float offset) {
         var lab = toOklab();
-        lab[0] = Mth.clamp(lab[0] * (100 + offset) / 100.0f, 0.0f, 1.0f);
+        lab[0] = Math.clamp(lab[0] * (100 + offset) / 100.0f, 0.0f, 1.0f);
         fromOklab(lab);
     }
 

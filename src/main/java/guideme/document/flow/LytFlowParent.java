@@ -21,7 +21,7 @@ public interface LytFlowParent extends LytErrorSink {
      * Converts formatted Minecraft text into our flow content.
      */
     default void appendComponent(FormattedText formattedText) {
-        formattedText.visit((style, text) -> {
+        formattedText.visitWithoutResult((style, text) -> {
             if (style.isEmpty()) {
                 appendText(text);
             } else {

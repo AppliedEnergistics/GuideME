@@ -3,18 +3,18 @@ package guideme.scene.export;
 import com.google.flatbuffers.FlatBufferBuilder;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
 import guideme.extensions.ExtensionCollection;
 import guideme.flatbuffers.scene.ExpAnimatedTexturePart;
 import guideme.flatbuffers.scene.ExpAnimatedTexturePartFrame;
@@ -61,7 +61,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.zip.GZIPOutputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -270,13 +270,10 @@ public class SceneExporter {
         var spritePath = builder.createString(relativePath);
 
         // Sprites are padded in the atlas, so their position does not point at their content
-        int contentX = sprite.getX();
-        int contentY = sprite.getY();
-        if (Minecraft.getInstance().getTextureManager()
-                .getTexture(sprite.atlasLocation()) instanceof TextureAtlas atlas) {
-            contentX = Math.round(sprite.getU0() * atlas.getWidth());
-            contentY = Math.round(sprite.getV0() * atlas.getHeight());
-        }
+        var atlasTexture = Minecraft.getInstance().getTextureManager()
+                .getTexture(sprite.atlasLocation()).textureView().texture();
+        int contentX = Math.round(sprite.getU0() * atlasTexture.getWidth(0));
+        int contentY = Math.round(sprite.getV0() * atlasTexture.getHeight(0));
 
         return ExpAnimatedTexturePart.createExpAnimatedTexturePart(
                 builder,
@@ -295,7 +292,7 @@ public class SceneExporter {
         var result = new IdentityHashMap<VertexFormat, Integer>();
 
         for (var mesh : meshes) {
-            result.computeIfAbsent(mesh.drawState().format(), format -> writeVertexFormat(format, builder));
+            result.computeIfAbsent(mesh.renderType().format(), format -> writeVertexFormat(format, builder));
         }
 
         return result;
@@ -380,7 +377,7 @@ public class SceneExporter {
 
         var renderSetup = type.state;
 
-        var pipeline = renderSetup.pipeline;
+        var pipeline = renderSetup.pipelineProvider.apply(null);
 
         var shaderNameOffset = builder.createSharedString(pipeline.getLocation().toString());
 
@@ -400,7 +397,7 @@ public class SceneExporter {
         } else if (transparencyState.equals(BlendFunction.GLINT)) {
             transparency = ExpTransparency.GLINT;
         } else if (transparencyState
-                .equals(getBlendFunction(RenderPipelines.CRUMBLING))) {
+                .equals(getBlendFunction(RenderPipelines.crumbling(null)))) {
             transparency = ExpTransparency.CRUMBLING;
         } else if (transparencyState.equals(BlendFunction.TRANSLUCENT)) {
             transparency = ExpTransparency.TRANSLUCENT;
@@ -461,7 +458,7 @@ public class SceneExporter {
     private int writeShaderInfos(List<Mesh> meshes, FlatBufferBuilder builder) {
         var pipelines = new LinkedHashMap<Identifier, RenderPipeline>();
         for (var mesh : meshes) {
-            var pipeline = mesh.renderType().state.pipeline;
+            var pipeline = mesh.renderType().state.pipelineProvider.apply(null);
             pipelines.putIfAbsent(pipeline.getLocation(), pipeline);
         }
 
@@ -550,7 +547,7 @@ public class SceneExporter {
             ExpMesh.addIndexType(builder, mapIndexType(ibData.indexType));
             ExpMesh.addIndexCount(builder, ibData.indexCount);
             ExpMesh.addMaterial(builder, materials.get(mesh.renderType()));
-            ExpMesh.addVertexFormat(builder, vertexFormats.get(mesh.drawState().format()));
+            ExpMesh.addVertexFormat(builder, vertexFormats.get(mesh.renderType().format()));
             ExpMesh.addPrimitiveType(builder, mapMode(mesh.drawState().primitiveTopology()));
             writtenMeshes.add(ExpMesh.endExpMesh(builder));
         }

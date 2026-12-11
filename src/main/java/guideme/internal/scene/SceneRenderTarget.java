@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.jetbrains.annotations.ApiStatus;
@@ -63,7 +64,8 @@ public final class SceneRenderTarget {
     public static RenderPass createRenderPass(Supplier<String> label) {
         return RenderSystem.getDevice()
                 .createCommandEncoder()
-                .createRenderPass(label, colorView(), Optional.empty(), depthView(), OptionalDouble.empty());
+                .createRenderPass(label, RenderPassLayouts.COLOR_DEPTH, colorView(), Optional.empty(), depthView(),
+                        OptionalDouble.empty());
     }
 
     /**

@@ -148,8 +148,6 @@ public class GuidebookLevel extends Level implements BlockAndTintGetter {
                 registryAccess.lookupOrThrow(Registries.DIMENSION_TYPE)
                         .getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                 true /* client-side */,
-                false /* debug */,
-                0 /* seed */,
                 1000000 /* max neighbor updates */
         );
         this.clientLevelData = levelData;
@@ -383,11 +381,6 @@ public class GuidebookLevel extends Level implements BlockAndTintGetter {
 
     }
 
-    @Override
-    public String gatherChunkSourceStats() {
-        return "";
-    }
-
     @Nullable
     @Override
     public MapItemSavedData getMapData(MapId mapId) {
@@ -450,7 +443,7 @@ public class GuidebookLevel extends Level implements BlockAndTintGetter {
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int i, int j, int k) {
+    public Holder<Biome> getUncachedBiome(int i, int j, int k) {
         return biome;
     }
 
