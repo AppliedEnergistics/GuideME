@@ -74,11 +74,10 @@ public class ImportStructureElementCompiler implements SceneElementTagCompiler {
             return;
         }
 
-        var template = new StructureTemplate();
         var blocks = scene.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK);
         // Structures may have been saved by older versions, which use a different NBT format for block states
         var dataVersion = NbtUtils.getDataVersion(compoundTag, 500);
-        template.load(blocks,
+        var template = StructureTemplate.load(blocks,
                 DataFixTypes.STRUCTURE.updateToCurrentVersion(DataFixers.getDataFixer(), compoundTag, dataVersion));
         var random = new SingleThreadedRandomSource(0L);
         var settings = new StructurePlaceSettings();

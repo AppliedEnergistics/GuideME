@@ -3,7 +3,6 @@ package guideme.internal.command;
 import static com.mojang.brigadier.builder.LiteralArgumentBuilder.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -27,6 +26,7 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -251,11 +251,9 @@ public final class StructureCommands {
                 .lookupOrThrow(Registries.BLOCK)
                 .filterFeatures(level.enabledFeatures());
 
-        StructureTemplate structureTemplate = new StructureTemplate();
         int version = NbtUtils.getDataVersion(tag, 500);
-        structureTemplate.load(blockLookup,
+        return StructureTemplate.load(blockLookup,
                 DataFixTypes.STRUCTURE.updateToCurrentVersion(level.getServer().getFixerUpper(), tag, version));
-        return structureTemplate;
     }
 
     private static void importStructure(CommandSourceStack source, ServerLevel level, BlockPos origin) {
