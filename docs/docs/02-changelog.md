@@ -3,6 +3,10 @@ import Video from '@site/src/components/Video';
 
 # Changelog
 
+## 26.4.1-alpha (Minecraft 26.4)
+
+- Update to Minecraft 26.4
+
 ## 26.3.8-beta (Minecraft 26.3)
 
 - Fix crafting recipes with multiple recipe displays showing the result of the first display for all of them
