@@ -3,12 +3,11 @@ package guideme.internal.screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import guideme.color.Colors;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 public class GuideScrollbar extends AbstractWidget {
     private static final int WIDTH = 8;
@@ -29,7 +28,7 @@ public class GuideScrollbar extends AbstractWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
         if (!visible) {
             return;
         }
@@ -46,11 +45,11 @@ public class GuideScrollbar extends AbstractWidget {
         int bottom = top + thumbHeight;
 
         guiGraphics.fill(
-                RenderPipelines.GUI,
+                GuiPipeline.DEFAULT,
                 left, top, right, bottom,
                 Colors.rgb(128, 128, 128));
         guiGraphics.fill(
-                RenderPipelines.GUI,
+                GuiPipeline.DEFAULT,
                 left, top, right - 1, bottom - 1,
                 Colors.rgb(192, 192, 192));
     }
@@ -69,7 +68,7 @@ public class GuideScrollbar extends AbstractWidget {
         if (contentHeight <= 0) {
             return 0;
         }
-        return Mth.clamp((int) ((float) (this.height * this.height) / (float) contentHeight), 32, this.height);
+        return Math.clamp((int) ((float) (this.height * this.height) / (float) contentHeight), 32, this.height);
     }
 
     @Override
@@ -147,6 +146,6 @@ public class GuideScrollbar extends AbstractWidget {
     }
 
     public void setScrollAmount(int scrollAmount) {
-        this.scrollAmount = Mth.clamp(scrollAmount, 0, getMaxScrollAmount());
+        this.scrollAmount = Math.clamp(scrollAmount, 0, getMaxScrollAmount());
     }
 }

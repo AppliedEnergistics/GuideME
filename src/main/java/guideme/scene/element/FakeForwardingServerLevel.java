@@ -36,7 +36,6 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -308,11 +307,6 @@ class FakeForwardingServerLevel implements ServerLevelAccessor {
     }
 
     @Override
-    public BiomeManager getBiomeManager() {
-        return delegate.getBiomeManager();
-    }
-
-    @Override
     public Holder<Biome> getBiome(BlockPos pos) {
         return delegate.getBiome(pos);
     }
@@ -323,13 +317,8 @@ class FakeForwardingServerLevel implements ServerLevelAccessor {
     }
 
     @Override
-    public Holder<Biome> getNoiseBiome(int i, int j, int k) {
-        return delegate.getNoiseBiome(i, j, k);
-    }
-
-    @Override
-    public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
-        return delegate.getUncachedNoiseBiome(x, y, z);
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        return delegate.getUncachedBiome(x, y, z);
     }
 
     @Override

@@ -49,7 +49,7 @@ public class GuideIconButton extends Button {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor guiGraphics, int i, int j, float f) {
+    public void extractContents(GuiGraphicsExtractor guiGraphics) {
         var color = SymbolicColor.ICON_BUTTON_NORMAL;
 
         if (!isActive()) {

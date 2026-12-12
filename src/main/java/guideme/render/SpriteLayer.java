@@ -1,14 +1,13 @@
 package guideme.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
@@ -45,10 +44,10 @@ final class SpriteLayer {
         poseStack.translate(x, y);
         var scissor = graphics.peekScissorStack();
         var bounds = RenderState.getBounds(vertices, poseStack, scissor);
-        var texture = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(atlasLocation);
+        var texture = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(atlasLocation).getTexture();
         graphics.submitGuiElementRenderState(new RenderState(
-                RenderPipelines.GUI_TEXTURED,
-                TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler()), new Matrix3x2f(poseStack),
+                GuiPipeline.TEXTURED,
+                TextureSetup.singleTexture(texture.textureView(), texture.sampler()), new Matrix3x2f(poseStack),
                 vertices,
                 scissor, bounds));
         poseStack.popMatrix();
@@ -58,7 +57,7 @@ final class SpriteLayer {
     }
 
     record RenderState(
-            RenderPipeline pipeline,
+            GuiPipeline pipeline,
             TextureSetup textureSetup,
             Matrix3x2f pose,
             List<Vertex> vertices,

@@ -26,12 +26,12 @@ import java.util.Objects;
 import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.AtlasIds;
-import net.minecraft.data.DataGenerator;
-import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.crafting.RecipeMap;
@@ -47,7 +47,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterFeatureRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
@@ -88,10 +87,11 @@ public class GuideMEClient {
             if (e.getRegistryKey() == Registries.SOUND_EVENT) {
                 Registry.register(BuiltInRegistries.SOUND_EVENT, GUIDE_CLICK_ID, GUIDE_CLICK_EVENT);
             }
+            e.register(ClientRegistries.ITEM_MODEL_TYPE, GuideItemDispatchUnbaked.ID,
+                    () -> GuideItemDispatchUnbaked.CODEC);
         });
         modBus.addListener(this::gatherData);
         modBus.addListener(this::registerHotkeys);
-        modBus.addListener(this::registerItemModel);
         modBus.addListener(this::registerRenderPipelines);
         modBus.addListener(this::registerPipRenderers);
 
@@ -161,17 +161,14 @@ public class GuideMEClient {
     }
 
     private void registerRenderPipelines(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(Blitter.GUI_TEXTURED_OPAQUE);
-        event.registerPipeline(TextureDownloader.COPY_BLIT);
-        event.registerPipeline(InWorldAnnotationRenderer.OCCLUDED_PIPELINE);
+        event.registerStaticPipeline(Blitter.GUI_TEXTURED_OPAQUE, RenderPassLayouts.COLOR_DEPTH,
+                RenderPassLayouts.COLOR_ONLY);
+        event.registerStaticPipeline(TextureDownloader.COPY_BLIT, RenderPassLayouts.COLOR_ONLY);
+        event.registerStaticPipeline(InWorldAnnotationRenderer.OCCLUDED_PIPELINE, RenderPassLayouts.COLOR_DEPTH);
     }
 
     private void registerPipRenderers(RegisterPictureInPictureRenderersEvent event) {
         event.register(ScenePictureInPictureRenderer.State.class, ScenePictureInPictureRenderer::new);
-    }
-
-    private void registerItemModel(RegisterItemModelsEvent event) {
-        event.register(GuideItemDispatchUnbaked.ID, GuideItemDispatchUnbaked.CODEC);
     }
 
     private void processDevWatchers() {
@@ -212,10 +209,8 @@ public class GuideMEClient {
     }
 
     private void gatherData(GatherDataEvent.Client event) {
-        DataGenerator gen = event.getGenerator();
-        PackOutput packOutput = gen.getPackOutput();
-        gen.addProvider(true, new GuideMELanguageProvider(packOutput));
-        gen.addProvider(true, new GuideMEModelProvider(packOutput));
+        event.addProvider(GuideMELanguageProvider::new);
+        event.addProvider(GuideMEModelProvider::new);
     }
 
     public boolean isShowDebugGuiOverlays() {

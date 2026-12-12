@@ -1,14 +1,12 @@
 package guideme.internal.util;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import guideme.document.LytRect;
 import guideme.render.RenderContext;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2f;
 
@@ -37,10 +35,10 @@ public final class DashedRectangle {
         var color = pattern.color();
 
         for (float x = x1 - phase; x < x2; x += pattern.length()) {
-            builder.addVertexWith2DPose(pose, Mth.clamp(x + pattern.onLength(), x1, x2), y).setColor(color);
-            builder.addVertexWith2DPose(pose, Mth.clamp(x, x1, x2), y).setColor(color);
-            builder.addVertexWith2DPose(pose, Mth.clamp(x, x1, x2), y + pattern.width()).setColor(color);
-            builder.addVertexWith2DPose(pose, Mth.clamp(x + pattern.onLength(), x1, x2), y + pattern.width())
+            builder.addVertexWith2DPose(pose, Math.clamp(x + pattern.onLength(), x1, x2), y).setColor(color);
+            builder.addVertexWith2DPose(pose, Math.clamp(x, x1, x2), y).setColor(color);
+            builder.addVertexWith2DPose(pose, Math.clamp(x, x1, x2), y + pattern.width()).setColor(color);
+            builder.addVertexWith2DPose(pose, Math.clamp(x + pattern.onLength(), x1, x2), y + pattern.width())
                     .setColor(color);
         }
     }
@@ -56,10 +54,10 @@ public final class DashedRectangle {
         var color = pattern.color();
 
         for (float y = y1 - phase; y < y2; y += pattern.length()) {
-            builder.addVertexWith2DPose(pose, x + pattern.width(), Mth.clamp(y, y1, y2)).setColor(color);
-            builder.addVertexWith2DPose(pose, x, Mth.clamp(y, y1, y2)).setColor(color);
-            builder.addVertexWith2DPose(pose, x, Mth.clamp(y + pattern.onLength(), y1, y2)).setColor(color);
-            builder.addVertexWith2DPose(pose, x + pattern.width(), Mth.clamp(y + pattern.onLength(), y1, y2))
+            builder.addVertexWith2DPose(pose, x + pattern.width(), Math.clamp(y, y1, y2)).setColor(color);
+            builder.addVertexWith2DPose(pose, x, Math.clamp(y, y1, y2)).setColor(color);
+            builder.addVertexWith2DPose(pose, x, Math.clamp(y + pattern.onLength(), y1, y2)).setColor(color);
+            builder.addVertexWith2DPose(pose, x + pattern.width(), Math.clamp(y + pattern.onLength(), y1, y2))
                     .setColor(color);
         }
     }
@@ -95,8 +93,8 @@ public final class DashedRectangle {
 
         }
 
-        public RenderPipeline pipeline() {
-            return RenderPipelines.GUI_INVERT;
+        public GuiPipeline pipeline() {
+            return GuiPipeline.INVERT;
         }
 
         public TextureSetup textureSetup() {

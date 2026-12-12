@@ -19,6 +19,7 @@ import java.util.OptionalDouble;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -51,8 +52,8 @@ public class OffScreenRenderer implements AutoCloseable {
         var colorTextureView = Objects.requireNonNull(fb.getColorTextureView(), "colorTexture");
         depthTexture = Objects.requireNonNull(fb.getDepthTexture(), "depthTexture");
         var depthTextureView = Objects.requireNonNull(fb.getDepthTextureView(), "depthTexture");
-        commandEncoder.createRenderPass(() -> "GuideME OffScreen", colorTextureView, Optional.of(TRANSPARENT),
-                depthTextureView, OptionalDouble.of(CLEAR_DEPTH)).close();
+        commandEncoder.createRenderPass(() -> "GuideME OffScreen", RenderPassLayouts.COLOR_DEPTH, colorTextureView,
+                Optional.of(TRANSPARENT), depthTextureView, OptionalDouble.of(CLEAR_DEPTH)).close();
     }
 
     @Override
@@ -101,13 +102,16 @@ public class OffScreenRenderer implements AutoCloseable {
                 .max()
                 .orElse(0);
 
-        var textureManager = Minecraft.getInstance().getTextureManager();
-
-        var atlases = animatedSprites.stream()
+        var atlasLocations = animatedSprites.stream()
                 .map(TextureAtlasSprite::atlasLocation)
-                .distinct()
-                .map(id -> (TextureAtlas) textureManager.getTexture(id))
-                .toList();
+                .collect(java.util.stream.Collectors.toSet());
+
+        var atlases = new java.util.ArrayList<TextureAtlas>();
+        Minecraft.getInstance().getAtlasManager().forEach((id, atlas) -> {
+            if (atlasLocations.contains(atlas.location())) {
+                atlases.add(atlas);
+            }
+        });
         int width = nativeImage.getWidth();
         int height = nativeImage.getHeight();
 

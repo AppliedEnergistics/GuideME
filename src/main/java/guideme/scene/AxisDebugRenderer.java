@@ -1,6 +1,7 @@
 package guideme.scene;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -10,10 +11,10 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import guideme.internal.scene.SceneRenderTarget;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.LineRenderPipelineVariant;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
@@ -57,13 +58,14 @@ final public class AxisDebugRenderer implements AutoCloseable {
         modelViewStack.pushMatrix();
         modelViewStack.mul(cameraSettings.getViewMatrix());
 
-        RenderPipeline renderpipeline = RenderPipelines.LINES;
+        RenderPipeline renderpipeline = RenderPipelines
+                .lines(new RenderPipelines.LinesParameters(LineRenderPipelineVariant.TRANSLUCENT, null));
         GpuBuffer gpubuffer = this.crosshairIndicies.getBuffer(18);
         GpuBufferSlice dynamicTransform = RenderSystem.getDynamicUniforms()
                 .writeTransform(new Matrix4f(modelViewStack));
 
         try (RenderPass renderpass = SceneRenderTarget.createRenderPass(() -> "3d crosshair")) {
-            renderpass.setPipeline(RenderSystem.getCompiledPipeline(renderpipeline));
+            renderpass.setPipeline(RenderSystem.getCompiledPipeline(renderpipeline, renderpass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderpass);
             renderpass.setVertexBuffer(0, this.crosshairBuffer.slice());
             renderpass.setIndexBuffer(gpubuffer, this.crosshairIndicies.type());

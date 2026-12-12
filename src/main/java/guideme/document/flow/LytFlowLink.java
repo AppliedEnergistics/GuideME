@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,7 +37,7 @@ public class LytFlowLink extends LytTooltipSpan {
         if (button.button() == InputConstants.MOUSE_BUTTON_LEFT && clickCallback != null) {
             if (clickSound != null) {
                 var handler = Minecraft.getInstance().getSoundManager();
-                handler.play(SimpleSoundInstance.forUI(clickSound, 1.0F));
+                handler.play(SimpleSoundInstance.forUI(Holder.direct(clickSound)));
             }
             clickCallback.accept(screen);
             return true;

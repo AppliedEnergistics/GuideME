@@ -40,8 +40,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.DetectedVersion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.LoadingOverlay;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
@@ -605,7 +605,7 @@ public class SiteExporter implements ResourceExporter {
                         baseName,
                         () -> {
                             client.gameRenderer.gameRenderState().guiRenderState.reset();
-                            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, 16, 16, color);
+                            guiGraphics.blitSprite(GuiPipeline.TEXTURED, sprite, 0, 0, 16, 16, color);
                             client.gameRenderer.guiRenderer.render();
                         },
                         Set.of(sprite),
@@ -674,7 +674,7 @@ public class SiteExporter implements ResourceExporter {
 
         IntUnaryOperator realPixelOp = Objects.requireNonNullElse(pixelOp, IntUnaryOperator.identity());
         var texture = Minecraft.getInstance().getTextureManager().getTexture(textureId);
-        var image = TextureDownloader.downloadTexture(texture.getTexture(), 0, realPixelOp);
+        var image = TextureDownloader.downloadTexture(texture.textureView().texture(), 0, realPixelOp);
         return exportNativeImage(exportId, getPathForWriting(id), image);
     }
 

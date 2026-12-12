@@ -1,11 +1,11 @@
 package guideme.scene.annotation;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import guideme.color.ColorValue;
@@ -16,9 +16,10 @@ import guideme.internal.scene.SceneRenderTarget;
 import java.util.Collection;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -39,7 +40,8 @@ public final class InWorldAnnotationRenderer {
      * Renders the parts of annotations that are hidden behind other geometry. Note that Minecraft uses a reversed depth
      * buffer, so hidden fragments are those with a smaller depth value than what has been rendered before.
      */
-    public static final RenderPipeline OCCLUDED_PIPELINE = RenderPipelines.TRANSLUCENT_BLOCK.toBuilder()
+    public static final RenderPipeline OCCLUDED_PIPELINE = RenderPipelines
+            .block(new RenderPipelines.BlockParameters(BlockRenderPipelineVariant.TRANSLUCENT, null)).toBuilder()
             .withLocation(GuideME.makeId("pipeline/annotation_occluded"))
             .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN, false))
             .build();
@@ -47,7 +49,7 @@ public final class InWorldAnnotationRenderer {
     // Mirrors RenderTypes.translucentMovingBlock(), which we use for the non-occluded parts
     private static final RenderType OCCLUDED = RenderType.create(
             "guideme_annotation_occluded",
-            RenderSetup.builder(OCCLUDED_PIPELINE)
+            RenderSetup.nonOitBuilder(OCCLUDED_PIPELINE)
                     .useLightmap()
                     .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS,
                             () -> RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE,

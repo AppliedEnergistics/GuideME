@@ -34,7 +34,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2f;
@@ -84,14 +83,14 @@ public class LytGuidebookScene extends LytBox {
         zoomInButton = new LytWidget(new GuideIconButton(0, 0, GuideIconButton.Role.ZOOM_IN, () -> {
             if (scene != null) {
                 var currentZoom = scene.getCameraSettings().getZoom();
-                currentZoom = Mth.clamp(currentZoom + 0.5f, 0.1f, 8f);
+                currentZoom = Math.clamp(currentZoom + 0.5f, 0.1f, 8f);
                 scene.getCameraSettings().setZoom(currentZoom);
             }
         }));
         zoomOutButton = new LytWidget(new GuideIconButton(0, 0, GuideIconButton.Role.ZOOM_OUT, () -> {
             if (scene != null) {
                 var currentZoom = scene.getCameraSettings().getZoom();
-                currentZoom = Mth.clamp(currentZoom - 0.5f, 0.1f, 8f);
+                currentZoom = Math.clamp(currentZoom - 0.5f, 0.1f, 8f);
                 scene.getCameraSettings().setZoom(currentZoom);
             }
         }));

@@ -16,6 +16,7 @@ import net.minecraft.client.player.ItemActivation;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.telemetry.TelemetryEventSender;
 import net.minecraft.client.telemetry.WorldSessionTelemetryManager;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
@@ -79,6 +80,7 @@ public class FakeRenderEnvironment implements AutoCloseable {
                     new ServerLinks(List.of()),
                     Map.of(),
                     false,
+                    SuggestionBox.EMPTY,
                     ConnectionType.NEOFORGE));
         }
         var levelData = new ClientLevel.ClientLevelData(
@@ -91,8 +93,7 @@ public class FakeRenderEnvironment implements AutoCloseable {
                 .orElseThrow();
         return new LocalPlayer(
                 minecraft,
-                new ClientLevel(packetListener, levelData, Level.OVERWORLD, overworldType, 100, 100, null, false, 0L,
-                        0),
+                new ClientLevel(packetListener, levelData, Level.OVERWORLD, overworldType, 100, 100, null, 0),
                 packetListener,
                 new StatsCounter(),
                 new ClientRecipeBook(),

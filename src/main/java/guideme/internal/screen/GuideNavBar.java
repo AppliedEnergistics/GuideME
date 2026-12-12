@@ -27,7 +27,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2f;
 
@@ -95,7 +94,7 @@ public class GuideNavBar extends AbstractWidget {
         }
 
         var handler = Minecraft.getInstance().getSoundManager();
-        handler.play(SimpleSoundInstance.forUI(GuideMEClient.GUIDE_CLICK_EVENT, 1.0F));
+        handler.play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(GuideMEClient.GUIDE_CLICK_EVENT)));
 
         if (row.isOnExpandIndicator(vpPos.x()) || row.node.pageId() == null) {
             // The indicator only toggles, so the tree can be browsed without navigating
@@ -143,11 +142,13 @@ public class GuideNavBar extends AbstractWidget {
             var contentHeight = visibleRows.getLast().bottom - visibleRows.getFirst().top;
             maxScrollOffset = Math.max(0, contentHeight - height);
         }
-        scrollOffset = Mth.clamp(offset, 0, maxScrollOffset);
+        scrollOffset = Math.clamp(offset, 0, maxScrollOffset);
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // Check if we need to re-layout
         var currentNavTree = screen.getGuide().getNavigationTree();
         if (currentNavTree != this.navTree) {

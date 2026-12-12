@@ -184,6 +184,11 @@ neoForge {
             client()
             systemProperty('guideme.exportOnStartupAndExit', 'testmod:guide')
             systemProperty('guideme.exportDestination.testmod.guide', file('build/exportedGuide').absolutePath)
+            // Minecraft skips software Vulkan devices by default. Headless environments (i.e. CI) only have
+            // Mesa lavapipe available, and can allow it with -PallowSoftwareVulkan.
+            if (project.hasProperty('allowSoftwareVulkan')) {
+                systemProperty('renderpearl.vulkan.allowcpudevice', 'true')
+            }
         }
     }
 

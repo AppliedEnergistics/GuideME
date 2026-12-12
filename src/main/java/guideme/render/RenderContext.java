@@ -1,6 +1,5 @@
 package guideme.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import guideme.color.ColorValue;
 import guideme.color.ConstantColor;
 import guideme.color.LightDarkMode;
@@ -13,9 +12,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -49,7 +49,7 @@ public interface RenderContext {
 
     int resolveColor(ColorValue ref);
 
-    void fillRect(RenderPipeline pipeline, LytRect rect, ColorValue topLeft, ColorValue topRight,
+    void fillRect(GuiPipeline pipeline, LytRect rect, ColorValue topLeft, ColorValue topRight,
             ColorValue bottomRight, ColorValue bottomLeft);
 
     default void drawIcon(int x, int y, GuiSprite guiSprite) {
@@ -82,7 +82,7 @@ public interface RenderContext {
     }
 
     default void fillIcon(int x, int y, int width, int height, TextureAtlasSprite sprite, ColorValue color) {
-        guiGraphics().blitSprite(RenderPipelines.GUI_TEXTURED, sprite.contents().name(), x, y, width, height,
+        guiGraphics().blitSprite(GuiPipeline.TEXTURED, sprite.contents().name(), x, y, width, height,
                 resolveColor(color));
     }
 
@@ -150,7 +150,7 @@ public interface RenderContext {
         var y = textRect.y();
         for (var line : splitLines) {
             var x = textRect.x() + (textRect.width() - splitter.stringWidth(line) * style.fontScale()) / 2;
-            renderText(line.getString(), style, x, y);
+            renderText(line.getString(FormattedText.DEFAULT_MAX_ITERATION), style, x, y);
             y += lineHeight;
         }
     }
@@ -195,13 +195,13 @@ public interface RenderContext {
         fillRect(rect, color, color, color, color);
     }
 
-    default void fillRect(RenderPipeline pipeline, LytRect rect, ColorValue color) {
+    default void fillRect(GuiPipeline pipeline, LytRect rect, ColorValue color) {
         fillRect(pipeline, rect, color, color, color, color);
     }
 
     default void fillRect(LytRect rect, ColorValue topLeft, ColorValue topRight, ColorValue bottomRight,
             ColorValue bottomLeft) {
-        fillRect(RenderPipelines.GUI, rect, topLeft, topRight, bottomRight, bottomLeft);
+        fillRect(GuiPipeline.DEFAULT, rect, topLeft, topRight, bottomRight, bottomLeft);
     }
 
     default void fillGradientVertical(LytRect rect, ColorValue top, ColorValue bottom) {

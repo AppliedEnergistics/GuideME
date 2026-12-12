@@ -1,5 +1,6 @@
 package guideme.internal.siteexport;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
@@ -8,14 +9,14 @@ import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import guideme.internal.GuideME;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntUnaryOperator;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 public final class TextureDownloader {
     /**
@@ -106,10 +107,10 @@ public final class TextureDownloader {
                         height, 1, 1);
                         var tempFramebufferView = device.createTextureView(tempFramebuffer)) {
 
-                    try (var pass = commandencoder.createRenderPass(() -> "Blit texture", tempFramebufferView,
-                            Optional.empty());
+                    try (var pass = commandencoder.createRenderPass(() -> "Blit texture", RenderPassLayouts.COLOR_ONLY,
+                            tempFramebufferView, Optional.empty());
                             var view = device.createTextureView(texture)) {
-                        pass.setPipeline(RenderSystem.getCompiledPipeline(COPY_BLIT));
+                        pass.setPipeline(RenderSystem.getCompiledPipeline(COPY_BLIT, pass.activeSubpass()));
                         RenderSystem.bindDefaultUniforms(pass);
                         pass.setUniform("InSampler", view,
                                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
@@ -117,12 +118,10 @@ public final class TextureDownloader {
                         pass.draw(3, 1, 0, 0);
                     }
 
-                    commandencoder.copyTextureToBuffer(tempFramebuffer, downloadBuffer, 0, () -> {
-                    }, mipLevel);
+                    commandencoder.copyTextureToBuffer(tempFramebuffer, downloadBuffer, 0, mipLevel);
                 }
             } else {
-                commandencoder.copyTextureToBuffer(texture, downloadBuffer, 0, () -> {
-                }, mipLevel);
+                commandencoder.copyTextureToBuffer(texture, downloadBuffer, 0, mipLevel);
             }
 
             awaitDownload(commandencoder);

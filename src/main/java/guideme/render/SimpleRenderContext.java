@@ -1,6 +1,5 @@
 package guideme.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import guideme.color.ColorValue;
 import guideme.color.LightDarkMode;
 import guideme.document.LytRect;
@@ -9,8 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2f;
@@ -50,7 +49,7 @@ public final class SimpleRenderContext implements RenderContext {
     }
 
     @Override
-    public void fillRect(RenderPipeline pipeline, LytRect rect, ColorValue topLeft, ColorValue topRight,
+    public void fillRect(GuiPipeline pipeline, LytRect rect, ColorValue topLeft, ColorValue topRight,
             ColorValue bottomRight,
             ColorValue bottomLeft) {
 
@@ -75,8 +74,8 @@ public final class SimpleRenderContext implements RenderContext {
 
         var texture = Minecraft.getInstance().getTextureManager().getTexture(textureId);
         guiGraphics.submitGuiElementRenderState(new GradientBlitRenderState(
-                RenderPipelines.GUI_TEXTURED,
-                TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler()),
+                GuiPipeline.TEXTURED,
+                TextureSetup.singleTexture(texture.textureView(), texture.sampler()),
                 new Matrix3x2f(poseStack()),
                 rect.x(),
                 rect.y(),
@@ -96,7 +95,7 @@ public final class SimpleRenderContext implements RenderContext {
     @Override
     public void fillTriangle(Vector2f p1, Vector2f p2, Vector2f p3, ColorValue color) {
         guiGraphics.submitGuiElementRenderState(new FillTriangleRenderState(
-                RenderPipelines.GUI,
+                GuiPipeline.DEFAULT,
                 TextureSetup.noTexture(),
                 new Matrix3x2f(poseStack()),
                 p1,

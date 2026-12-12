@@ -6,9 +6,7 @@ import guideme.internal.command.PageAnchorArgument;
 import guideme.internal.item.GuideItem;
 import guideme.internal.network.OpenGuideRequest;
 import java.util.function.Supplier;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
-import net.minecraft.commands.synchronization.SingletonArgumentInfo;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -29,7 +27,7 @@ public class GuideME {
     public static final String MOD_ID = "guideme";
 
     private static final DeferredRegister.Items DR_ITEMS = DeferredRegister.createItems(MOD_ID);
-    private static final DeferredRegister<ArgumentTypeInfo<?, ?>> DR_ARGUMENT_TYPE_INFOS = DeferredRegister
+    private static final DeferredRegister<SerializableArgument.Type<?>> DR_ARGUMENT_TYPE_INFOS = DeferredRegister
             .create(Registries.COMMAND_ARGUMENT_TYPE, MOD_ID);
 
     public static final Supplier<GuideItem> GUIDE_ITEM = DR_ITEMS.registerItem("guide", GuideItem::new);
@@ -44,10 +42,8 @@ public class GuideME {
             .build();
 
     public GuideME(IEventBus modBus) {
-        DR_ARGUMENT_TYPE_INFOS.register("guide_id", () -> ArgumentTypeInfos.registerByClass(GuideIdArgument.class,
-                SingletonArgumentInfo.contextFree(GuideIdArgument::argument)));
-        DR_ARGUMENT_TYPE_INFOS.register("page_anchor", () -> ArgumentTypeInfos.registerByClass(PageAnchorArgument.class,
-                SingletonArgumentInfo.contextFree(PageAnchorArgument::argument)));
+        DR_ARGUMENT_TYPE_INFOS.register("guide_id", () -> GuideIdArgument.TYPE);
+        DR_ARGUMENT_TYPE_INFOS.register("page_anchor", () -> PageAnchorArgument.TYPE);
 
         var drDataComponents = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
         drDataComponents.register("guide_id", () -> GUIDE_ID_COMPONENT);

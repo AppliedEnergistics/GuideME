@@ -13,22 +13,32 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /**
  * An argument for commands that identifies a registered GuideME guide.
  */
-public class PageAnchorArgument implements ArgumentType<PageAnchor> {
+public class PageAnchorArgument implements SerializableArgument.ContextFree<PageAnchor> {
+    public static final PageAnchorArgument INSTANCE = new PageAnchorArgument();
+    public static final SerializableArgument.Type<PageAnchorArgument> TYPE = SerializableArgument
+            .singletonType(INSTANCE);
     private static final List<String> EXAMPLES = List.of("index.md", "index.md#anchor");
     private static final SimpleCommandExceptionType ERROR_INVALID = new SimpleCommandExceptionType(
             Component.translatable("argument.resource_or_id.invalid"));
 
-    public static PageAnchorArgument argument() {
-        return new PageAnchorArgument();
+    public static ArgumentType<PageAnchor> argument() {
+        return INSTANCE.toBrigadier();
     }
 
+    @Override
+    public SerializableArgument.Type<PageAnchorArgument> type() {
+        return TYPE;
+    }
+
+    @Override
     public PageAnchor parse(StringReader reader) throws CommandSyntaxException {
         var i = reader.getCursor();
         var pageId = Identifier.read(reader);
@@ -58,12 +68,13 @@ public class PageAnchorArgument implements ArgumentType<PageAnchor> {
     }
 
     @Override
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context,
+            SuggestionsBuilder builder) {
         var guideId = GuideIdArgument.getGuide(context, "guide");
-        SharedSuggestionProvider.suggestResource(GuideMEProxy.instance().getAvailablePages(guideId), builder);
-        return builder.buildFuture();
+        return SuggestionContext.suggestResource(GuideMEProxy.instance().getAvailablePages(guideId), builder);
     }
 
+    @Override
     public Collection<String> getExamples() {
         return EXAMPLES;
     }

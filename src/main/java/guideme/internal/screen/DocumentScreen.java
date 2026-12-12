@@ -26,10 +26,10 @@ import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
@@ -224,25 +224,25 @@ public abstract class DocumentScreen extends IndepentScaleScreen implements Guid
             var bounds = block.getBounds();
             if (block.getMarginTop() > 0) {
                 context.fillRect(
-                        RenderPipelines.GUI_INVERT,
+                        GuiPipeline.INVERT,
                         bounds.withHeight(block.getMarginTop()).move(0, -block.getMarginTop()),
                         DEBUG_HOVER_OUTLINE_COLOR);
             }
             if (block.getMarginBottom() > 0) {
                 context.fillRect(
-                        RenderPipelines.GUI_INVERT,
+                        GuiPipeline.INVERT,
                         bounds.withHeight(block.getMarginBottom()).move(0, bounds.height()),
                         DEBUG_HOVER_OUTLINE_COLOR);
             }
             if (block.getMarginLeft() > 0) {
                 context.fillRect(
-                        RenderPipelines.GUI_INVERT,
+                        GuiPipeline.INVERT,
                         bounds.withWidth(block.getMarginLeft()).move(-block.getMarginLeft(), 0),
                         DEBUG_HOVER_OUTLINE_COLOR);
             }
             if (block.getMarginRight() > 0) {
                 context.fillRect(
-                        RenderPipelines.GUI_INVERT,
+                        GuiPipeline.INVERT,
                         bounds.withWidth(block.getMarginRight()).move(bounds.width(), 0),
                         DEBUG_HOVER_OUTLINE_COLOR);
             }
@@ -423,11 +423,12 @@ public abstract class DocumentScreen extends IndepentScaleScreen implements Guid
         var document = getDocumentWithLayout();
         if (document != null) {
             var mouseHandler = minecraft.mouseHandler;
+            var window = minecraft.getWindow();
             // We use screen here so it accounts for our gui-scale independent scaling screen.
-            var xScale = (double) minecraft.gui.screen().width / (double) minecraft.getWindow().getScreenWidth();
-            var yScale = (double) minecraft.gui.screen().height / (double) minecraft.getWindow().getScreenHeight();
-            var x = mouseHandler.xpos() * xScale;
-            var y = mouseHandler.ypos() * yScale;
+            var xScale = (double) minecraft.gui.screen().width / (double) window.getGuiScaledWidth();
+            var yScale = (double) minecraft.gui.screen().height / (double) window.getGuiScaledHeight();
+            var x = mouseHandler.getScaledXPos(window) * xScale;
+            var y = mouseHandler.getScaledYPos(window) * yScale;
 
             // If there's a widget under the cursor, ignore document hit-testing
             if (getChildAt(x, y).isPresent()) {
@@ -492,7 +493,7 @@ public abstract class DocumentScreen extends IndepentScaleScreen implements Guid
         var document = getDocumentWithLayout();
         // Render tooltip
         if (document != null && document.getHoveredElement() != null) {
-            guiGraphics.extractDeferredElements(mouseX, mouseY, partialTick);
+            guiGraphics.extractDeferredElements();
             renderTooltip(guiGraphics, mouseX, mouseY);
         }
     }
