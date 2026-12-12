@@ -1,7 +1,6 @@
 package guideme.color;
 
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 
 /**
  * A helper for mutating color values. The color values are stored as {@code float} components between 0 and 1.
