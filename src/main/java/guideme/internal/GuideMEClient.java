@@ -51,6 +51,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
+import net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -118,6 +119,7 @@ public class GuideMEClient {
         NeoForge.EVENT_BUS.addListener(this::onReceiveRecipes);
         NeoForge.EVENT_BUS.addListener(this::onPlayerConnect);
         NeoForge.EVENT_BUS.addListener(this::onPlayerDisconnect);
+        NeoForge.EVENT_BUS.addListener((ClientStoppingEvent evt) -> GuidebookLevelRenderer.closeInstance());
     }
 
     private void registerCustomFeatureRenderer(RegisterFeatureRenderersEvent event) {

@@ -55,7 +55,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
-public class GuidebookLevelRenderer {
+public class GuidebookLevelRenderer implements AutoCloseable {
 
     private static GuidebookLevelRenderer instance;
 
@@ -97,6 +97,31 @@ public class GuidebookLevelRenderer {
             instance = new GuidebookLevelRenderer();
         }
         return instance;
+    }
+
+    /**
+     * Frees the GPU resources of the shared instance, if one was created. Must be called before the GPU device is
+     * destroyed when the client shuts down.
+     */
+    @ApiStatus.Internal
+    public static void closeInstance() {
+        RenderSystem.assertOnRenderThread();
+        if (instance != null) {
+            instance.close();
+            instance = null;
+        }
+    }
+
+    @Override
+    public void close() {
+        meshCaches.clear();
+        fakePlayer = null;
+        fakePlayerRegistries = null;
+        projMatBuffer.close();
+        if (lighting != null) {
+            lighting.close();
+            lighting = null;
+        }
     }
 
     public void render(GuidebookLevel level,
@@ -328,7 +353,7 @@ public class GuidebookLevelRenderer {
     @ApiStatus.Internal
     public void freeUnusedMeshCaches() {
         var now = Util.getMillis();
-        instance.meshCaches.values().removeIf(meshCache -> now - meshCache.lastUsed > MESH_CACHE_EXPIRY_MS);
+        meshCaches.values().removeIf(meshCache -> now - meshCache.lastUsed > MESH_CACHE_EXPIRY_MS);
     }
 
     /**

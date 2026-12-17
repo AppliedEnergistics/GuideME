@@ -3,6 +3,10 @@ import Video from '@site/src/components/Video';
 
 # Changelog
 
+## 26.4.2-alpha (Minecraft 26.4)
+
+- Close graphics resources when the client shuts down to prevent false positives in Vulkan leak detection
+
 ## 26.4.1-alpha (Minecraft 26.4)
 
 - Update to Minecraft 26.4
