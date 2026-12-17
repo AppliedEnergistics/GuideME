@@ -81,7 +81,6 @@ public class GuideSearchScreen extends DocumentScreen {
         searchField.setHint(
                 GuidebookText.Search.text().withStyle(ChatFormatting.DARK_GRAY).withStyle(ChatFormatting.ITALIC));
         searchField.setResponder(this::search);
-        setInitialFocus(searchField);
     }
 
     public static GuideSearchScreen open(Guide guide, @Nullable String anchor) {
@@ -138,6 +137,14 @@ public class GuideSearchScreen extends DocumentScreen {
                 screenRect.height() - getMarginBottom()));
 
         updateDocumentLayout();
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        // Focus must be set after the screen was opened: focusing the field starts SDL text input,
+        // which Gui.setScreen stops when switching screens. Focusing it in the constructor would leave
+        // the field focused, but unable to receive any typed characters.
+        setInitialFocus(searchField);
     }
 
     private void search(String query) {
