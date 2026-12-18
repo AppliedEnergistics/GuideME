@@ -460,7 +460,7 @@ tasks.register('serveStaticSite', JavaExec) {
 // ./gradlew serveAe2Site [-Pae2GuideVersions=26.2,1.21.1] [-PwebsiteArgs=...]
 // The latest AE2 snapshot for our Minecraft version provides the renderers, while the guide exports of older
 // versions are downloaded from https://github.com/AppliedEnergistics/guide/releases/tag/guide-data
-final ae2MinecraftVersion = project.minecraft_version.replaceFirst(/\.0$/, '')
+final ae2MinecraftVersion = project.minecraft_version.replaceFirst(/^(\d+\.\d+).*$/, '$1')
 final ae2GuideVersions = (findProperty('ae2GuideVersions')?.toString() ?: '26.2,1.21.1').split(',')*.trim()
 final ae2SiteFolder = layout.buildDirectory.dir('ae2Site')
 configurations {

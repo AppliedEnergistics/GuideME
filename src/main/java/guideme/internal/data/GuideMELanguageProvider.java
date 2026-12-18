@@ -8,7 +8,7 @@ import net.neoforged.neoforge.common.data.LanguageProvider;
 
 public final class GuideMELanguageProvider extends LanguageProvider {
     public GuideMELanguageProvider(PackOutput gen) {
-        super(gen, GuideME.MOD_ID, "en_us");
+        super(gen, "en_us");
     }
 
     @Override

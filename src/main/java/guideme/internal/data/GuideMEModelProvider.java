@@ -13,7 +13,7 @@ import net.minecraft.data.PackOutput;
 
 public class GuideMEModelProvider extends ModelProvider {
     public GuideMEModelProvider(PackOutput output) {
-        super(output, GuideME.MOD_ID);
+        super(output);
     }
 
     @Override
