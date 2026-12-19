@@ -1,0 +1,79 @@
+accessWidener v2 official
+# The Fabric version of src/main/resources/META-INF/accesstransformer.cfg (same entries, same order; "protected"
+# methods that GuideME overrides are "extendable"). The additions for Fabric are at the end.
+# Guidebook
+accessible method net/minecraft/client/gui/Font getGlyphSource (Lnet/minecraft/network/chat/FontDescription;)Lnet/minecraft/client/gui/GlyphSource;
+accessible field net/minecraft/client/gui/screens/LoadingOverlay reload Lnet/minecraft/server/packs/resources/ReloadInstance;
+accessible field net/minecraft/world/item/crafting/ShapelessRecipe ingredients Ljava/util/List;
+accessible field net/minecraft/world/item/crafting/ShapelessRecipe result Lnet/minecraft/world/item/ItemStackTemplate;
+accessible field net/minecraft/world/item/crafting/ShapedRecipe result Lnet/minecraft/world/item/ItemStackTemplate;
+accessible method net/minecraft/world/item/crafting/SingleItemRecipe result ()Lnet/minecraft/world/item/ItemStackTemplate;
+accessible field net/minecraft/world/item/crafting/SmithingTransformRecipe result Lnet/minecraft/world/item/ItemStackTemplate;
+
+accessible field net/minecraft/client/renderer/texture/SpriteContents originalImage Lcom/mojang/blaze3d/platform/NativeImage;
+
+# Introspecting render types
+accessible field net/minecraft/client/renderer/rendertype/RenderType state Lnet/minecraft/client/renderer/rendertype/RenderSetup;
+accessible field net/minecraft/client/renderer/rendertype/RenderType name Ljava/lang/String;
+accessible field net/minecraft/client/renderer/rendertype/RenderSetup pipelineProvider Ljava/util/function/Function;
+accessible field net/minecraft/client/renderer/rendertype/RenderSetup textures Ljava/util/Map;
+accessible class net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
+accessible method net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding <init> (Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;)V
+
+# Introspecting animated sprites
+accessible class net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture
+accessible field net/minecraft/client/renderer/texture/SpriteContents animatedTexture Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture frames Ljava/util/List;
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture interpolateFrames Z
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture frameRowSize I
+accessible class net/minecraft/client/renderer/texture/SpriteContents$FrameInfo
+accessible method net/minecraft/client/renderer/texture/SpriteContents$FrameInfo <init> (II)V
+accessible method net/minecraft/client/renderer/texture/TextureAtlas uploadAnimationFrames ()V
+accessible field net/minecraft/client/renderer/texture/TextureAtlas animatedTexturesStates Ljava/util/List;
+
+accessible field net/minecraft/client/renderer/texture/TextureAtlas sprites Ljava/util/List;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor mouseX I
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor mouseY I
+
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState layers [Lnet/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState quads Lnet/minecraft/client/resources/model/geometry/ItemQuads;
+
+accessible field net/minecraft/client/renderer/GameRenderer fogRenderer Lnet/minecraft/client/renderer/fog/FogRenderer;
+accessible field net/minecraft/client/renderer/GameRenderer guiRenderer Lnet/minecraft/client/gui/render/GuiRenderer;
+accessible field net/minecraft/client/renderer/GameRenderer useUiLightmap Z
+
+accessible field net/minecraft/client/renderer/GameRenderer lightmap Lnet/minecraft/client/renderer/Lightmap;
+accessible field net/minecraft/client/renderer/GameRenderer lightmapRenderStateExtractor Lnet/minecraft/client/renderer/LightmapRenderStateExtractor;
+accessible field net/minecraft/client/renderer/GameRenderer globalSettingsUniform Lnet/minecraft/client/renderer/GlobalSettingsUniform;
+# Rendering guidebook scenes into the picture-in-picture texture
+accessible field net/minecraft/client/gui/render/pip/PictureInPictureRenderer textureView Lcom/mojang/renderpearl/api/textures/GpuTextureView;
+accessible field net/minecraft/client/gui/render/pip/PictureInPictureRenderer depthTextureView Lcom/mojang/renderpearl/api/textures/GpuTextureView;
+
+# Redirecting GUI rendering for the site export
+accessible field net/minecraft/client/renderer/GameRenderer mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+mutable field net/minecraft/client/renderer/GameRenderer mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+
+# Fabric only: the NeoForge GuiGraphicsExtractor / RenderPipeline methods (fabric/.../extension)
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor scissorStack Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
+accessible class net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+accessible method com/mojang/blaze3d/pipeline/RenderPipeline$Builder <init> ()V
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder location Ljava/util/Optional;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder shaders Ljava/util/Map;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder definesBuilder Ljava/util/Optional;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder bindGroupLayouts Ljava/util/Optional;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder depthStencilState Ljava/util/Optional;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder polygonMode Ljava/util/Optional;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder cull Ljava/util/Optional;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder colorTargetStates [Lcom/mojang/renderpearl/api/pipeline/ColorTargetState;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder activeColorTargetStateCount I
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder vertexFormatPerBuffer [Lcom/mojang/blaze3d/vertex/VertexFormat;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder primitiveTopology Ljava/util/Optional;
+accessible field com/mojang/blaze3d/pipeline/RenderPipeline$Builder pushConstantSize I
+
+# Fabric only: RecipeManager#recipeMap() and TextureAtlas#getTextures() are NeoForge additions (Platform.java, Mesh.java)
+accessible field net/minecraft/world/item/crafting/RecipeManager recipes Lnet/minecraft/world/item/crafting/RecipeMap;
+accessible field net/minecraft/client/renderer/texture/TextureAtlas texturesByName Ljava/util/Map;
+
+# Fabric only: the recipe map of the synchronized recipes (fabric/.../GuideMEClient.java)
+accessible method net/minecraft/world/item/crafting/RecipeMap <init> (Lcom/google/common/collect/Multimap;Ljava/util/Map;)V

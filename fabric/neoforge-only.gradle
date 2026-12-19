@@ -1,0 +1,266 @@
+// The NeoForge-only files of the shared sources (../src) and what the Fabric build does with them, read from
+// neoforge-only.txt. Each line is "<mode> <path>" (path relative to the repository root):
+//
+//   drop    <path>                    not part of the Fabric build (data generation, NeoForge model loaders, ...)
+//   patch   <path>                    compiled from a copy with fabric/patches/<path>.patch applied (strict: every hunk
+//                                     must match the upstream text exactly, else the build fails)
+//   replace <path> <sha256> [<fabric path>]
+//                                     the Fabric build has its own version (by default fabric/<path>, same class name).
+//                                     <sha256> is the hash of the upstream file the Fabric version was written against:
+//                                     when upstream changes the file, the build fails until the Fabric version has been
+//                                     reviewed and the hash updated (gradlew :fabric:updateNeoForgeOnlyHashes).
+//
+// checkNeoForgeOnly fails when a shared file uses NeoForge (net.neoforged) or is a NeoForge metadata file without being
+// listed, when a listed file is gone, or when a "replace" hash is outdated. So a new NeoForge file upstream stops the
+// Fabric build instead of being compiled or left out silently.
+
+import java.security.MessageDigest
+
+def repoRoot = rootProject.projectDir
+def listFile = file('neoforge-only.txt')
+def patchesDir = file('patches')
+def patchedRoot = layout.buildDirectory.dir('generated/neoforge-patched')
+// the shared source roots that are scanned (relative to the repository root)
+def scannedRoots = ['src/main/java', 'src/main/resources', 'src/main', 'src/test/java', 'src/test/resources', 'src/testmod/java',
+                    'src/testmod/resources']
+
+static String normalizedText(File f) {
+    return f.getText('UTF-8').replace('\r\n', '\n')
+}
+
+static String sha256(File f) {
+    def md = MessageDigest.getInstance('SHA-256')
+    return md.digest(normalizedText(f).getBytes('UTF-8')).encodeHex().toString()
+}
+
+def parseList = {
+    def entries = []
+    listFile.readLines('UTF-8').eachWithIndex { String raw, int i ->
+        def line = raw.contains('#') ? raw.substring(0, raw.indexOf('#')) : raw
+        line = line.trim()
+        if (line.isEmpty()) return
+        def parts = line.split(/\s+/)
+        def mode = parts[0]
+        if (!(mode in ['drop', 'patch', 'replace'])) {
+            throw new GradleException("${listFile}:${i + 1}: unknown mode '${mode}'")
+        }
+        if (parts.length < 2) throw new GradleException("${listFile}:${i + 1}: missing path")
+        def e = [mode: mode, path: parts[1], line: i + 1]
+        if (mode == 'replace') {
+            if (parts.length < 3) throw new GradleException("${listFile}:${i + 1}: replace needs the sha256 of the upstream file")
+            e.sha = parts[2]
+            e.fabricPath = parts.length > 3 ? parts[3] : 'fabric/' + parts[1]
+        }
+        entries << e
+    }
+    return entries
+}
+
+def neoForgeEntries = parseList()
+ext.neoForgeEntries = neoForgeEntries
+// the canonical paths of all listed upstream files: left out of the Fabric source sets
+ext.neoForgeOnlyFiles = neoForgeEntries.collect { new File(repoRoot, it.path).canonicalPath } as Set
+ext.neoForgePatchedDir = patchedRoot
+
+/** Strict unified-diff application: hunks may move (upstream added lines elsewhere) but must match exactly. */
+static List<String> applyUnifiedDiff(List<String> source, String patchText, String what) {
+    def hunks = []
+    def current = null
+    patchText.replace('\r\n', '\n').split('\n', -1).each { String l ->
+        if (l.startsWith('@@')) {
+            def m = l =~ /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
+            if (!m.find()) throw new GradleException("${what}: bad hunk header ${l}")
+            current = [oldStart: m.group(1) as int, old: [], neu: []]
+            hunks << current
+        } else if (current != null) {
+            if (l.startsWith(' ')) { current.old << l.substring(1); current.neu << l.substring(1) }
+            else if (l.startsWith('-')) current.old << l.substring(1)
+            else if (l.startsWith('+')) current.neu << l.substring(1)
+            else if (l.startsWith('\\')) { /* no newline at end of file */ }
+            else if (l.isEmpty()) { /* trailing line of the patch file */ }
+            else current = null // header of the next file (not supported) or garbage
+        }
+    }
+    if (hunks.isEmpty()) throw new GradleException("${what}: patch has no hunks")
+    def result = new ArrayList<String>(source)
+    int offset = 0
+    hunks.eachWithIndex { h, int n ->
+        int expected = h.oldStart - 1 + offset
+        def matchesAt = { int pos ->
+            if (pos < 0 || pos + h.old.size() > result.size()) return false
+            for (int k = 0; k < h.old.size(); k++) if (result[pos + k] != h.old[k]) return false
+            return true
+        }
+        int found = -1
+        for (int d = 0; d <= result.size(); d++) {
+            if (matchesAt(expected - d)) { found = expected - d; break }
+            if (d > 0 && matchesAt(expected + d)) { found = expected + d; break }
+        }
+        if (found < 0) {
+            throw new GradleException("${what}: hunk ${n + 1} (line ${h.oldStart}) does not match the upstream file any more. " +
+                    "Upstream changed it: update the patch (gradlew :fabric:preparePatchWorkspace, edit, :fabric:makePatches)")
+        }
+        result.subList(found, found + h.old.size()).clear()
+        result.addAll(found, h.neu)
+        offset += h.neu.size() - h.old.size()
+    }
+    return result
+}
+
+def checkTask = tasks.register('checkNeoForgeOnly') {
+    group = 'verification'
+    description = 'Checks that every NeoForge-only file of the shared sources is listed in fabric/neoforge-only.txt'
+    def report = layout.buildDirectory.file('neoforge-only-check.txt')
+    inputs.file(listFile)
+    scannedRoots.each { r -> inputs.files(fileTree(new File(repoRoot, r))).withPropertyName("src_${r.replace('/', '_')}") }
+    inputs.files(fileTree('src'))
+    outputs.file(report)
+    doLast {
+        def problems = []
+        def listed = neoForgeEntries.collectEntries { [(it.path): it] }
+        // 1. every shared file that uses NeoForge must be listed
+        scannedRoots.each { r ->
+            def dir = new File(repoRoot, r)
+            if (!dir.isDirectory()) return
+            def tree = r == 'src/main' ? fileTree(dir) { include '*.toml' } : fileTree(dir)
+            tree.each { File f ->
+                def rel = repoRoot.toPath().relativize(f.toPath()).toString().replace(File.separator, '/')
+                boolean neo = false
+                if (f.name.endsWith('.java')) {
+                    neo = normalizedText(f).readLines().any { it.contains('net.neoforged') }
+                } else if (f.name == 'neoforge.mods.toml' || f.name == 'accesstransformer.cfg' || rel.contains('/neoforge/')) {
+                    neo = true
+                }
+                if (neo && !listed.containsKey(rel)) {
+                    problems << "NEW NeoForge file not in fabric/neoforge-only.txt: ${rel} (add it as drop, patch or replace)"
+                }
+            }
+        }
+        // 2. the listed files
+        neoForgeEntries.each { e ->
+            def f = new File(repoRoot, e.path)
+            if (!f.isFile()) {
+                problems << "listed in fabric/neoforge-only.txt:${e.line} but gone upstream: ${e.path}"
+                return
+            }
+            if (e.mode == 'replace') {
+                if (!new File(repoRoot, e.fabricPath).isFile()) problems << "replace ${e.path}: Fabric version ${e.fabricPath} missing"
+                def actual = sha256(f)
+                if (actual != e.sha) {
+                    problems << "CHANGED upstream: ${e.path} (sha256 ${actual}, the Fabric version ${e.fabricPath} was written for ${e.sha}). " +
+                            "Port the change to the Fabric version, then run gradlew :fabric:updateNeoForgeOnlyHashes"
+                }
+            } else if (e.mode == 'patch') {
+                if (!new File(patchesDir, e.path + '.patch').isFile()) problems << "patch ${e.path}: fabric/patches/${e.path}.patch missing"
+            }
+        }
+        // 3. patch files without a list entry
+        if (patchesDir.isDirectory()) {
+            fileTree(patchesDir).each { File p ->
+                def rel = patchesDir.toPath().relativize(p.toPath()).toString().replace(File.separator, '/') - ~/\.patch$/
+                if (listed[rel]?.mode != 'patch') problems << "fabric/patches/${rel}.patch has no 'patch' entry in fabric/neoforge-only.txt"
+            }
+        }
+        def counts = neoForgeEntries.countBy { it.mode }
+        def text = "fabric/neoforge-only.txt: ${neoForgeEntries.size()} files (${counts})\n" +
+                (problems ? problems.collect { "PROBLEM: ${it}" }.join('\n') : 'OK') + '\n'
+        report.get().asFile.text = text
+        if (problems) throw new GradleException("checkNeoForgeOnly:\n" + problems.join('\n'))
+        logger.info(text.trim())
+    }
+}
+
+// the patched copies, by source set: build/generated/neoforge-patched/<set>/<java|resources>/...
+def applyTask = tasks.register('applyNeoForgePatches') {
+    group = 'build'
+    description = 'Copies the "patch" files of fabric/neoforge-only.txt and applies fabric/patches to them'
+    dependsOn checkTask
+    def patchEntries = neoForgeEntries.findAll { it.mode == 'patch' }
+    patchEntries.each { e ->
+        inputs.file(new File(repoRoot, e.path)).withPropertyName("upstream_${e.line}")
+        inputs.file(new File(patchesDir, e.path + '.patch')).withPropertyName("patch_${e.line}")
+    }
+    outputs.dir(patchedRoot)
+    doLast {
+        def out = patchedRoot.get().asFile
+        project.delete(out)
+        patchEntries.each { e ->
+            // src/<set>/<kind>/<rest> -> <set>/<kind>/<rest>
+            def target = new File(out, e.path - ~/^src\//)
+            def source = normalizedText(new File(repoRoot, e.path)).split('\n', -1) as List
+            def patched = applyUnifiedDiff(source, new File(patchesDir, e.path + '.patch').getText('UTF-8'), e.path)
+            target.parentFile.mkdirs()
+            target.setText(patched.join('\n'), 'UTF-8')
+        }
+        logger.info("applyNeoForgePatches: ${patchEntries.size()} files patched")
+    }
+}
+
+// ---- maintenance tasks
+
+def workspace = layout.buildDirectory.dir('patch-workspace')
+tasks.register('preparePatchWorkspace') {
+    group = 'fabric patches'
+    description = 'Copies the patched files to build/patch-workspace for editing (existing files are kept, -Pforce overwrites)'
+    dependsOn applyTask
+    doLast {
+        def ws = workspace.get().asFile
+        neoForgeEntries.findAll { it.mode == 'patch' }.each { e ->
+            def target = new File(ws, e.path)
+            if (target.exists() && !project.hasProperty('force')) return
+            target.parentFile.mkdirs()
+            target.text = new File(patchedRoot.get().asFile, e.path - ~/^src\//).text
+        }
+        logger.lifecycle("Edit the files in ${ws}, then run gradlew :fabric:makePatches")
+    }
+}
+
+tasks.register('makePatches') {
+    group = 'fabric patches'
+    description = 'Writes fabric/patches from the edited files in build/patch-workspace (needs git)'
+    doLast {
+        def ws = workspace.get().asFile
+        neoForgeEntries.findAll { it.mode == 'patch' }.each { e ->
+            def edited = new File(ws, e.path)
+            if (!edited.isFile()) return
+            def upstream = new File(repoRoot, e.path)
+            def proc = new ProcessBuilder('git', 'diff', '--no-index', '--no-color', '-U3', '--', upstream.absolutePath, edited.absolutePath)
+                    .redirectErrorStream(true).start()
+            def diff = proc.inputStream.getText('UTF-8')
+            proc.waitFor()
+            // keep only the hunks, with stable a/ and b/ headers
+            def hunks = diff.substring(Math.max(0, diff.indexOf('\n@@') + 1))
+            def patch = new File(patchesDir, e.path + '.patch')
+            patch.parentFile.mkdirs()
+            patch.setText("--- a/${e.path}\n+++ b/${e.path}\n" + hunks.replace('\r\n', '\n'), 'UTF-8')
+            logger.lifecycle("wrote ${patch}")
+        }
+    }
+}
+
+tasks.register('updateNeoForgeOnlyHashes') {
+    group = 'fabric patches'
+    description = 'Records the current upstream sha256 of every "replace" file (after reviewing the Fabric versions)'
+    doLast {
+        def lines = listFile.readLines('UTF-8')
+        neoForgeEntries.findAll { it.mode == 'replace' }.each { e ->
+            def actual = sha256(new File(repoRoot, e.path))
+            if (actual != e.sha) {
+                lines[e.line - 1] = lines[e.line - 1].replace(e.sha, actual)
+                logger.lifecycle("updated ${e.path}")
+            }
+        }
+        listFile.setText(lines.join('\n') + '\n', 'UTF-8')
+    }
+}
+
+tasks.register('printNeoForgeOnlyHashes') {
+    group = 'fabric patches'
+    description = 'Prints the sha256 of every listed upstream file'
+    doLast {
+        neoForgeEntries.each { e ->
+            def f = new File(repoRoot, e.path)
+            println("${e.mode} ${e.path} ${f.isFile() ? sha256(f) : '(missing)'}")
+        }
+    }
+}

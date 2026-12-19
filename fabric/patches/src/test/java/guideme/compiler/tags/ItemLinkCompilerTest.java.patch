@@ -1,0 +1,22 @@
+--- a/src/test/java/guideme/compiler/tags/ItemLinkCompilerTest.java
++++ b/src/test/java/guideme/compiler/tags/ItemLinkCompilerTest.java
+@@ -3,17 +3,13 @@
+ import static org.assertj.core.api.Assertions.assertThat;
+ 
+ import guideme.GuidePage;
+-import net.minecraft.server.MinecraftServer;
+-import net.neoforged.testframework.junit.EphemeralTestServerProvider;
++import guideme.fabric.test.MinecraftBootstrapExtension;
+ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.extension.ExtendWith;
+ 
+-@ExtendWith(EphemeralTestServerProvider.class)
++@ExtendWith(MinecraftBootstrapExtension.class)
+ class ItemLinkCompilerTest {
+ 
+-    public ItemLinkCompilerTest(MinecraftServer server) {
+-    }
+-
+     @Test
+     void testMissingTargetPageFromSameNamespace() {
+         var page = compilePage("minecraft:test_page", """

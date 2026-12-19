@@ -1,0 +1,53 @@
+# The NeoForge-only files of the shared sources and what the Fabric build does with them (see neoforge-only.gradle).
+# Every file under src/ that uses NeoForge must be listed here, else :fabric:checkNeoForgeOnly fails.
+#
+#   drop    <path>                         not part of the Fabric build
+#   patch   <path>                         compiled with fabric/patches/<path>.patch applied
+#   replace <path> <sha256> [<fabric path>] Fabric has its own version (default fabric/<path>), written for this
+#                                          upstream version of the file
+
+# Mod entry points and startup: Fabric versions (ModInitializer, ClientModInitializer, Fabric API callbacks)
+replace src/main/java/guideme/internal/GuideME.java a8bac5845f10c0b22fd74af2138e61b5227113dbb8802efc6c7f069fed907cd0
+replace src/main/java/guideme/internal/GuideMEClient.java 8fcdfb4b72b3df889b5aa2d9586d705fdd8deb7e05fd69226b8b3e0ab795d472
+replace src/main/java/guideme/internal/GuideOnStartup.java 21baf1e2ddb1abea2759033490cf9d39b93ac1e6cd6a3b1105ef795618677b7d
+replace src/main/java/guideme/internal/util/FluidBlitter.java 6e360f61a3f11a301970546db82089f6a8ae45168f53ce62a9aa247c3b253835
+
+# Small loader differences: patched
+patch   src/main/java/guideme/compiler/tags/OptionalSectionCompiler.java  # ModList -> FabricLoader
+patch   src/main/java/guideme/internal/GuideMEServerProxy.java  # PacketDistributor -> ServerPlayNetworking
+patch   src/main/java/guideme/internal/GuideReloadListener.java  # no SimpleJsonResourceReloadListener.scanDirectory (NeoForge)
+patch   src/main/java/guideme/internal/GuideSourceWatcher.java  # ModList -> FabricLoader
+patch   src/main/java/guideme/internal/scene/FakeRenderEnvironment.java  # no NeoForge connection type
+patch   src/main/java/guideme/internal/hotkey/OpenGuideHotkey.java  # tooltip and tick events, no key conflict context
+patch   src/main/java/guideme/internal/screen/GuideScreen.java  # mod display name from FabricLoader
+patch   src/main/java/guideme/internal/siteexport/SiteExportWriter.java  # FluidStack -> Fluid, no ContextMap.EMPTY (NeoForge)
+patch   src/main/java/guideme/internal/siteexport/SiteExporter.java  # fluid tint, tick event, mod versions
+patch   src/main/java/guideme/internal/siteexport/SiteExportOnStartup.java  # resource load finished event
+patch   src/main/java/guideme/internal/util/NavigationUtil.java  # ItemStackTemplate constructors with a holder are NeoForge
+patch   src/main/java/guideme/internal/util/Platform.java  # fluid name from Fabric API, recipe map field
+patch   src/main/java/guideme/render/RenderContext.java  # renderFluid(FluidStack) removed
+patch   src/main/java/guideme/navigation/NavigationNode.java  # NeoForge's Lazy -> guideme.fabric.util.Lazy
+patch   src/main/java/guideme/navigation/NavigationTree.java  # NeoForge's Lazy -> guideme.fabric.util.Lazy
+patch   src/main/java/guideme/scene/GuidebookLevelRenderer.java  # render phases of Fabric API (NeoForge: RenderPhaseKeys), no NeoForge custom fluid renderers
+patch   src/main/java/guideme/scene/SodiumCompat.java  # ModList -> FabricLoader
+patch   src/main/java/guideme/scene/element/FakeForwardingServerLevel.java  # NeoForge level extension methods removed
+patch   src/main/java/guideme/scene/export/Mesh.java  # TextureAtlas#getTextures is NeoForge
+patch   src/main/java/guideme/scene/level/GuidebookLevel.java  # NeoForge level extension methods removed, vanilla dragonParts()
+
+# NeoForge only: not part of the Fabric build
+drop    src/main/java/guideme/internal/data/GuideMELanguageProvider.java  # data generation (the generated files are shared)
+drop    src/main/java/guideme/internal/data/GuideMEModelProvider.java  # data generation
+
+# Metadata and access transformer
+replace src/main/neoforge.mods.toml 4f6a2895b30558e74106933f793c56da2a2345fbe4e04c1099cbffd0cc1c1a73 fabric/src/main/resources/fabric.mod.json
+replace src/main/resources/META-INF/accesstransformer.cfg 6bd1899be7bf4e74c25b1fa47d201cc6a6ed63f626840a63878957dc7d6981d8 fabric/src/main/resources/guideme.accesswidener
+replace src/testmod/java/guideme/testmod/TestMod.java 6b2aa04c75baffc95b322ac299cc8f22e0f8802436bf8cc4aa627ee7a73722eb fabric/src/testmod/java/guideme/testmod/TestMod.java
+replace src/testmod/resources/META-INF/neoforge.mods.toml eaa26cc8d3ef0364d871a056ec0f0b7cebb0eae4df315227e491180610b4a3f2 fabric/src/testmod/resources/fabric.mod.json
+
+# Tests
+patch   src/test/java/guideme/compiler/PageCompilerTest.java  # EphemeralTestServerProvider -> MinecraftBootstrapExtension
+patch   src/test/java/guideme/compiler/tags/ItemLinkCompilerTest.java  # EphemeralTestServerProvider -> MinecraftBootstrapExtension
+patch   src/test/java/guideme/compiler/tags/OptionalSectionCompilerTest.java  # EphemeralTestServerProvider -> MinecraftBootstrapExtension
+patch   src/test/java/guideme/internal/screen/GuideNavBarTest.java  # NeoForge's Lazy -> guideme.fabric.util.Lazy
+patch   src/test/java/guideme/internal/siteexport/SiteExporterTextureExportTest.java  # EphemeralTestServerProvider -> MinecraftBootstrapExtension
+drop    src/test/java/guideme/guidebook/TestMod.java  # the NeoForge test mod; Fabric runs the tests in Fabric Loader

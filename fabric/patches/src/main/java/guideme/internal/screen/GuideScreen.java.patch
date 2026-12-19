@@ -1,0 +1,44 @@
+--- a/src/main/java/guideme/internal/screen/GuideScreen.java
++++ b/src/main/java/guideme/internal/screen/GuideScreen.java
+@@ -29,15 +29,13 @@
+ import guideme.ui.GuideUiHost;
+ import guideme.ui.UiPoint;
+ import java.util.List;
++import net.fabricmc.loader.api.FabricLoader;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.gui.screens.Screen;
+ import net.minecraft.client.input.MouseButtonInfo;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.Identifier;
+-import net.neoforged.fml.ModContainer;
+-import net.neoforged.fml.ModList;
+-import net.neoforged.neoforgespi.language.IModInfo;
+ import org.jetbrains.annotations.Nullable;
+ import org.lwjgl.sdl.SDLMouse;
+ import org.slf4j.Logger;
+@@ -266,9 +264,8 @@ private String getExternalSourceName() {
+                 return null;
+             }
+ 
+-            return ModList.get().getModContainerById(modId)
+-                    .map(ModContainer::getModInfo)
+-                    .map(IModInfo::getDisplayName)
++            return FabricLoader.getInstance().getModContainer(modId)
++                    .map(container -> container.getMetadata().getName())
+                     .orElse(null);
+         }
+ 
+@@ -277,6 +274,12 @@ private String getExternalSourceName() {
+             return null;
+         }
+ 
++        // Fabric: the resource packs of mods are named after the mod id
++        var fabricMod = FabricLoader.getInstance().getModContainer(sourcePackId);
++        if (fabricMod.isPresent()) {
++            return fabricMod.get().getMetadata().getName();
++        }
++
+         var pack = Minecraft.getInstance().getResourcePackRepository().getPack(sourcePackId);
+         if (pack != null) {
+             return pack.getDescription().getString();

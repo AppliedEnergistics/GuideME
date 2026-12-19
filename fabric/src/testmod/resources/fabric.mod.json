@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "testmod",
+  "version": "0.0.0",
+  "name": "GuideME Testmod",
+  "description": "",
+  "license": "...",
+  "environment": "*",
+  "depends": {
+    "guideme": "*"
+  },
+  "entrypoints": {
+    "main": [
+      "guideme.testmod.TestMod"
+    ]
+  }
+}

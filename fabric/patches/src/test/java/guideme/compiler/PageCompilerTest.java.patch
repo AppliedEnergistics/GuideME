@@ -1,0 +1,29 @@
+--- a/src/test/java/guideme/compiler/PageCompilerTest.java
++++ b/src/test/java/guideme/compiler/PageCompilerTest.java
+@@ -3,24 +3,20 @@
+ import guideme.Guide;
+ import guideme.GuidePage;
+ import guideme.extensions.ExtensionCollection;
++import guideme.fabric.test.MinecraftBootstrapExtension;
+ import java.io.FileNotFoundException;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+ import java.nio.file.Paths;
+ import net.minecraft.resources.Identifier;
+-import net.minecraft.server.MinecraftServer;
+-import net.neoforged.testframework.junit.EphemeralTestServerProvider;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.extension.ExtendWith;
+ 
+-@ExtendWith(EphemeralTestServerProvider.class)
++@ExtendWith(MinecraftBootstrapExtension.class)
+ class PageCompilerTest {
+     private Path guidebookFolder;
+ 
+-    public PageCompilerTest(MinecraftServer server) {
+-    }
+-
+     @BeforeEach
+     void setUp() throws Exception {
+         guidebookFolder = findGuidebookFolder();

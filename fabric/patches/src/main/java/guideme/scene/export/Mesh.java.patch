@@ -1,0 +1,11 @@
+--- a/src/main/java/guideme/scene/export/Mesh.java
++++ b/src/main/java/guideme/scene/export/Mesh.java
+@@ -74,7 +74,7 @@ public Stream<TextureAtlasSprite> getSprites() {
+ 
+         var uvSupplier = getUvSupplier(offset, uvElement);
+         // TODO: Should cache this...
+-        var spriteFinder = new SpriteFinder(textureAtlas.getTextures(), textureAtlas);
++        var spriteFinder = new SpriteFinder(textureAtlas.texturesByName, textureAtlas);
+ 
+         return streamQuadMidpoints(uvSupplier)
+                 .map(uvPos -> spriteFinder.find(uvPos.x, uvPos.y))

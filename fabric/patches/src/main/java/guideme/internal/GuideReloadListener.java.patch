@@ -1,0 +1,45 @@
+--- a/src/main/java/guideme/internal/GuideReloadListener.java
++++ b/src/main/java/guideme/internal/GuideReloadListener.java
+@@ -1,5 +1,6 @@
+ package guideme.internal;
+ 
++import com.google.gson.JsonParseException;
+ import com.mojang.serialization.JsonOps;
+ import guideme.Guide;
+ import guideme.color.SymbolicColorResolver;
+@@ -17,8 +18,8 @@
+ import net.minecraft.resources.FileToIdConverter;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.server.packs.resources.ResourceManager;
+-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+ import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
++import net.minecraft.util.StrictJsonParser;
+ import net.minecraft.util.profiling.ProfilerFiller;
+ import org.jetbrains.annotations.Nullable;
+ import org.slf4j.Logger;
+@@ -105,8 +106,23 @@ public String getName() {
+     private static Map<Identifier, MutableGuide> loadDataDrivenGuides(ResourceManager resourceManager) {
+         var dataDrivenGuideJsons = new HashMap<Identifier, DataDrivenGuide>();
+         var guideJsonIds = new FileToIdConverter("guideme_guides", ".json");
+-        SimpleJsonResourceReloadListener.scanDirectory(resourceManager, guideJsonIds, JsonOps.INSTANCE,
+-                DataDrivenGuide.CODEC, dataDrivenGuideJsons);
++        // Fabric: vanilla has no SimpleJsonResourceReloadListener.scanDirectory (NeoForge re-adds it)
++        for (var entry : guideJsonIds.listMatchingResources(resourceManager).entrySet()) {
++            var location = entry.getKey();
++            var id = guideJsonIds.fileToId(location);
++            try (var reader = entry.getValue().openAsReader()) {
++                DataDrivenGuide.CODEC.parse(JsonOps.INSTANCE, StrictJsonParser.parse(reader))
++                        .ifSuccess(parsed -> {
++                            if (dataDrivenGuideJsons.putIfAbsent(id, parsed) != null) {
++                                throw new IllegalStateException("Duplicate data file ignored with ID " + id);
++                            }
++                        })
++                        .ifError(
++                                error -> LOG.error("Couldn't parse data file '{}' from '{}': {}", id, location, error));
++            } catch (JsonParseException | IllegalArgumentException | IOException e) {
++                LOG.error("Couldn't parse data file '{}' from '{}'", id, location, e);
++            }
++        }
+ 
+         // Load the data driven guides
+         Map<Identifier, MutableGuide> dataDrivenGuides = new HashMap<>();

@@ -1,0 +1,18 @@
+--- a/src/test/java/guideme/internal/screen/GuideNavBarTest.java
++++ b/src/test/java/guideme/internal/screen/GuideNavBarTest.java
+@@ -18,6 +18,7 @@
+ import guideme.Guide;
+ import guideme.color.ColorValue;
+ import guideme.document.LytRect;
++import guideme.fabric.util.Lazy;
+ import guideme.layout.MinecraftFontMetrics;
+ import guideme.navigation.NavigationNode;
+ import guideme.navigation.NavigationTree;
+@@ -34,7 +35,6 @@
+ import net.minecraft.client.sounds.SoundManager;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.world.item.ItemStack;
+-import net.neoforged.neoforge.common.util.Lazy;
+ import org.jetbrains.annotations.Nullable;
+ import org.joml.Matrix3x2fStack;
+ import org.junit.jupiter.api.Test;

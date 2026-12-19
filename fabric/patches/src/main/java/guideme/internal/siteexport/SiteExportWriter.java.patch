@@ -1,0 +1,24 @@
+--- a/src/main/java/guideme/internal/siteexport/SiteExportWriter.java
++++ b/src/main/java/guideme/internal/siteexport/SiteExportWriter.java
+@@ -65,7 +65,6 @@
+ import net.minecraft.world.item.crafting.display.SlotDisplay;
+ import net.minecraft.world.level.material.Fluid;
+ import net.minecraft.world.level.storage.TagValueOutput;
+-import net.neoforged.neoforge.fluids.FluidStack;
+ import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+@@ -179,11 +178,11 @@ public void addItem(String id, ItemStack stack, String iconPath) {
+         siteExport.items.put(itemInfo.id, itemInfo);
+     }
+ 
+-    public void addFluid(String id, FluidStack fluid, String iconPath) {
++    public void addFluid(String id, Fluid fluid, String iconPath) {
+         var fluidInfo = new FluidInfoJson();
+         fluidInfo.id = id;
+         fluidInfo.icon = iconPath;
+-        fluidInfo.displayName = fluid.getHoverName().getString();
++        fluidInfo.displayName = Platform.getFluidDisplayName(fluid).getString();
+         siteExport.fluids.put(fluidInfo.id, fluidInfo);
+     }
+ 

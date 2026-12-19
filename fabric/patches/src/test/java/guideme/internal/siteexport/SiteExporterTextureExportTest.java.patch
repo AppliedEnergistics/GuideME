@@ -1,0 +1,38 @@
+--- a/src/test/java/guideme/internal/siteexport/SiteExporterTextureExportTest.java
++++ b/src/test/java/guideme/internal/siteexport/SiteExporterTextureExportTest.java
+@@ -8,6 +8,7 @@
+ import static org.mockito.Mockito.mockStatic;
+ 
+ import com.mojang.blaze3d.platform.NativeImage;
++import guideme.fabric.test.MinecraftBootstrapExtension;
+ import guideme.siteexport.NamedPixelModifier;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -19,8 +20,6 @@
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+ import net.minecraft.client.resources.metadata.animation.FrameSize;
+ import net.minecraft.resources.Identifier;
+-import net.minecraft.server.MinecraftServer;
+-import net.neoforged.testframework.junit.EphemeralTestServerProvider;
+ import org.junit.jupiter.api.AfterEach;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Named;
+@@ -36,7 +35,7 @@
+  * Documents the paths under which textures and sprites end up in the site export. All exported images are cache-busted
+  * by inserting a hash of their content into the filename ({@code {hash}} in the expected paths below).
+  */
+-@ExtendWith(EphemeralTestServerProvider.class)
++@ExtendWith(MinecraftBootstrapExtension.class)
+ class SiteExporterTextureExportTest {
+     private static final Identifier BLOCK_ATLAS = Identifier.withDefaultNamespace("textures/atlas/blocks.png");
+     private static final NamedPixelModifier GRAYSCALE = new TestModifier("grayscale", pixel -> {
+@@ -52,9 +51,6 @@ class SiteExporterTextureExportTest {
+     private MockedStatic<Minecraft> minecraftMock;
+     private MockedStatic<TextureDownloader> textureDownloaderMock;
+ 
+-    public SiteExporterTextureExportTest(MinecraftServer server) {
+-    }
+-
+     @BeforeEach
+     void setUp() {
+         // exportTexture downloads the texture from the GPU, which we substitute with a fixed test image
