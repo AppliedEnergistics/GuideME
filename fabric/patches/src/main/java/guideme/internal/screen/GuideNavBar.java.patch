@@ -1,0 +1,15 @@
+--- a/src/main/java/guideme/internal/screen/GuideNavBar.java
++++ b/src/main/java/guideme/internal/screen/GuideNavBar.java
+@@ -81,7 +81,12 @@ public GuideNavBar(GuideScreen screen) {
+     public void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
+     }
+ 
++    // Fabric: vanilla's onClick has no button (NeoForge adds it)
+     @Override
++    public void onClick(double mouseX, double mouseY) {
++        onClick(mouseX, mouseY, 0);
++    }
++
+     public void onClick(double mouseX, double mouseY, int button) {
+         if (state != State.OPENING && state != State.OPEN) {
+             return;

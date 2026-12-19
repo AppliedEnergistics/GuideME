@@ -1,0 +1,30 @@
+--- a/src/main/java/guideme/render/RenderContext.java
++++ b/src/main/java/guideme/render/RenderContext.java
+@@ -23,7 +23,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.material.Fluid;
+ import net.minecraft.world.phys.Vec2;
+-import net.neoforged.neoforge.fluids.FluidStack;
+ import org.joml.Matrix4f;
+ import org.joml.Vector3f;
+ 
+@@ -232,18 +231,12 @@ default void renderItem(ItemStack stack, int x, int y, float width, float height
+     }
+ 
+     default void renderFluid(Fluid fluid, int x, int y, int z, int width, int height) {
+-        FluidBlitter.create(new FluidStack(fluid, 1))
++        FluidBlitter.create(fluid)
+                 .dest(x, y, width, height)
+                 .zOffset(z)
+                 .blit(guiGraphics());
+     }
+ 
+-    default void renderFluid(FluidStack stack, int x, int y, int z, int width, int height) {
+-        FluidBlitter.create(stack)
+-                .dest(x, y, width, height)
+-                .blit(guiGraphics());
+-    }
+-
+     void renderItem(ItemStack stack, int x, int y, int z, float width, float height);
+ 
+     default void renderPanel(LytRect bounds) {

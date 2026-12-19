@@ -1,0 +1,53 @@
+--- a/src/main/java/guideme/scene/element/FakeForwardingServerLevel.java
++++ b/src/main/java/guideme/scene/element/FakeForwardingServerLevel.java
+@@ -29,7 +29,6 @@
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.flag.FeatureFlagSet;
+ import net.minecraft.world.level.BlockGetter;
+-import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.ClipBlockStateContext;
+ import net.minecraft.world.level.ClipContext;
+ import net.minecraft.world.level.ColorResolver;
+@@ -62,9 +61,6 @@
+ import net.minecraft.world.phys.shapes.VoxelShape;
+ import net.minecraft.world.ticks.LevelTickAccess;
+ import net.minecraft.world.ticks.TickPriority;
+-import net.neoforged.neoforge.client.model.data.ModelData;
+-import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
+-import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.Nullable;
+ 
+ /**
+@@ -784,32 +780,6 @@ public void gameEvent(ResourceKey<GameEvent> p_316780_, BlockPos p_316509_, Game
+         delegate.gameEvent(p_316780_, p_316509_, p_316524_);
+     }
+ 
+-    @Override
+-    public boolean isAreaLoaded(BlockPos center, int range) {
+-        return delegate.isAreaLoaded(center, range);
+-    }
+-
+-    @Override
+-    @ApiStatus.NonExtendable
+-    public @Nullable AuxiliaryLightManager getAuxLightManager(BlockPos pos) {
+-        return delegate.getAuxLightManager(pos);
+-    }
+-
+-    @Override
+-    public @Nullable AuxiliaryLightManager getAuxLightManager(ChunkPos pos) {
+-        return delegate.getAuxLightManager(pos);
+-    }
+-
+-    @Override
+-    public ModelData getModelData(BlockPos pos) {
+-        return delegate.getModelData(pos);
+-    }
+-
+-    @Override
+-    public float getShade(float normalX, float normalY, float normalZ, boolean shade) {
+-        return delegate.getShade(normalX, normalY, normalZ, shade);
+-    }
+-
+     @Override
+     public boolean noBlockCollision(@Nullable Entity pEntity, AABB pBoundingBox) {
+         return delegate.noBlockCollision(pEntity, pBoundingBox);

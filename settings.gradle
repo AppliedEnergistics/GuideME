@@ -2,17 +2,28 @@ import org.gradle.api.initialization.resolve.RepositoriesMode
 import org.gradle.api.initialization.resolve.RulesMode
 
 pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+    }
     plugins {
         id 'com.gradleup.shadow' version '9.3.0'
         // https://projects.neoforged.net/neoforged/ModDevGradle
         id 'net.neoforged.moddev' version '2.0.148'
         id 'net.neoforged.moddev.repositories' version '2.0.148'
+        // https://fabricmc.net/develop/ (the Fabric build in fabric/)
+        id 'fabric-loom' version '1.19.4'
     }
 }
 
 plugins {
     id 'net.neoforged.moddev.repositories'
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+    // declares the repositories of the Fabric build (fabric/) here, since projects may not declare their own
+    id 'fabric-loom'
 }
 
 dependencyResolutionManagement {
@@ -25,3 +36,4 @@ dependencyResolutionManagement {
 
 rootProject.name = 'guideme'
 include 'markdown'
+include 'fabric'
