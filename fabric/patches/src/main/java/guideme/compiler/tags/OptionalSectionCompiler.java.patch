@@ -1,0 +1,19 @@
+--- a/src/main/java/guideme/compiler/tags/OptionalSectionCompiler.java
++++ b/src/main/java/guideme/compiler/tags/OptionalSectionCompiler.java
+@@ -4,7 +4,7 @@
+ import guideme.document.block.LytBlockContainer;
+ import guideme.libs.mdast.mdx.model.MdxJsxElementFields;
+ import java.util.Set;
+-import net.neoforged.fml.ModList;
++import net.fabricmc.loader.api.FabricLoader;
+ 
+ public class OptionalSectionCompiler extends BlockTagCompiler {
+     public static final String TAG_NAME = "OptionalSection";
+@@ -34,6 +34,6 @@ public static boolean test(String modId) {
+             modId = modId.substring(1);
+             invert = true;
+         }
+-        return ModList.get().isLoaded(modId) ^ invert;
++        return FabricLoader.getInstance().isModLoaded(modId) ^ invert;
+     }
+ }

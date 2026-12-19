@@ -1,0 +1,20 @@
+--- a/src/main/java/guideme/internal/util/NavigationUtil.java
++++ b/src/main/java/guideme/internal/util/NavigationUtil.java
+@@ -46,7 +46,7 @@ public static NavIcon createNavigationIcon(ParsedGuidePage page) {
+                                                 navigation.iconComponents(), navigation.iconItemId(), err));
+                         Supplier<ItemStack> iconFactory = () -> new ItemStack(iconItem, 1,
+                                 patch.orElse(DataComponentPatch.EMPTY));
+-                        return new NavIcon(new ItemStackTemplate(iconItem, patch.orElse(DataComponentPatch.EMPTY)),
++                        return new NavIcon(new ItemStackTemplate(iconItem, 1, patch.orElse(DataComponentPatch.EMPTY)),
+                                 iconFactory);
+                     } else {
+                         // Try to deserialize the icon component without registry access
+@@ -65,7 +65,7 @@ public static NavIcon createNavigationIcon(ParsedGuidePage page) {
+                         return new NavIcon(icon, iconFactory);
+                     }
+                 } else {
+-                    return new NavIcon(new ItemStackTemplate(iconItem), () -> new ItemStack(iconItem));
++                    return new NavIcon(new ItemStackTemplate(iconItem.value()), () -> new ItemStack(iconItem));
+                 }
+             } else {
+                 LOG.error("Couldn't find icon {} for icon of page {}", navigation.iconItemId(), page);

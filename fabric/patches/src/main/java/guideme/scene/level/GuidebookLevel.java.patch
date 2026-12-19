@@ -1,0 +1,68 @@
+--- a/src/main/java/guideme/scene/level/GuidebookLevel.java
++++ b/src/main/java/guideme/scene/level/GuidebookLevel.java
+@@ -36,6 +36,7 @@
+ import net.minecraft.world.clock.ClockManager;
+ import net.minecraft.world.damagesource.DamageSource;
+ import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.flag.FeatureFlagSet;
+ import net.minecraft.world.flag.FeatureFlags;
+@@ -72,9 +73,6 @@
+ import net.minecraft.world.scores.Scoreboard;
+ import net.minecraft.world.ticks.BlackholeTickAccess;
+ import net.minecraft.world.ticks.LevelTickAccess;
+-import net.neoforged.neoforge.entity.PartEntity;
+-import net.neoforged.neoforge.model.data.ModelData;
+-import net.neoforged.neoforge.model.data.ModelDataManager;
+ import org.jetbrains.annotations.Nullable;
+ 
+ public class GuidebookLevel extends Level implements BlockAndTintGetter {
+@@ -99,7 +97,6 @@ public class GuidebookLevel extends Level implements BlockAndTintGetter {
+     private final ClientLevel.ClientLevelData clientLevelData;
+     private final DeltaTracker.Timer tracker = new DeltaTracker.Timer(20.0F, 0L, def -> def);
+     private float partialTick;
+-    private final ModelDataManager modelDataManager = new ModelDataManager(this);
+     private final EnvironmentAttributeSystem environmentAttributes = EnvironmentAttributeSystem.builder().build();
+ 
+     // set time of day to noon (from TimeCommand noon)
+@@ -227,22 +224,6 @@ public float getPartialTick() {
+         return partialTick;
+     }
+ 
+-    @Override
+-    public ModelData getModelData(BlockPos pos) {
+-        // Query the block entity directly. modelDataManager only knows about
+-        // BEs that requested a refresh, so it misses BEs placed via structures
+-        var blockEntity = getBlockEntity(pos);
+-        if (blockEntity != null && !blockEntity.isRemoved()) {
+-            return blockEntity.getModelData();
+-        }
+-        return ModelData.EMPTY;
+-    }
+-
+-    @Override
+-    public @Nullable ModelDataManager getModelDataManager() {
+-        return modelDataManager;
+-    }
+-
+     public void onRenderFrame() {
+         var ticksElapsed = tracker.advanceGameTime(Util.getMillis());
+         if (ticksElapsed > 0) {
+@@ -288,7 +269,6 @@ public Iterable<Entity> getEntitiesForRendering() {
+     public void addEntity(Entity entity) {
+         this.removeEntity(entity.getId(), Entity.RemovalReason.DISCARDED);
+         this.entityStorage.addEntity(entity);
+-        entity.onAddedToLevel();
+         prepareLighting(entity.getOnPos());
+     }
+ 
+@@ -436,7 +416,7 @@ public void explode(@Nullable Entity source, @Nullable DamageSource damageSource
+     }
+ 
+     @Override
+-    public Collection<PartEntity<?>> dragonParts() {
++    public Collection<EnderDragonPart> dragonParts() {
+         return List.of();
+     }
+ 

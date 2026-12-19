@@ -1,0 +1,36 @@
+--- a/src/main/java/guideme/internal/GuideMEServerProxy.java
++++ b/src/main/java/guideme/internal/GuideMEServerProxy.java
+@@ -4,17 +4,18 @@
+ import guideme.internal.network.OpenGuideRequest;
+ import java.util.Optional;
+ import java.util.stream.Stream;
++import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.entity.player.Player;
+-import net.neoforged.neoforge.network.PacketDistributor;
+ import org.jetbrains.annotations.Nullable;
+ 
+ class GuideMEServerProxy implements GuideMEProxy {
+     @Override
+     public boolean openGuide(Player player, Identifier id) {
+-        if (player instanceof ServerPlayer serverPlayer) {
+-            PacketDistributor.sendToPlayer(serverPlayer, new OpenGuideRequest(id));
++        if (player instanceof ServerPlayer serverPlayer
++                && ServerPlayNetworking.canSend(serverPlayer, OpenGuideRequest.TYPE)) {
++            ServerPlayNetworking.send(serverPlayer, new OpenGuideRequest(id));
+             return true;
+         }
+ 
+@@ -23,8 +24,9 @@ public boolean openGuide(Player player, Identifier id) {
+ 
+     @Override
+     public boolean openGuide(Player player, Identifier guideId, @Nullable PageAnchor anchor) {
+-        if (player instanceof ServerPlayer serverPlayer) {
+-            PacketDistributor.sendToPlayer(serverPlayer, new OpenGuideRequest(guideId, Optional.ofNullable(anchor)));
++        if (player instanceof ServerPlayer serverPlayer
++                && ServerPlayNetworking.canSend(serverPlayer, OpenGuideRequest.TYPE)) {
++            ServerPlayNetworking.send(serverPlayer, new OpenGuideRequest(guideId, Optional.ofNullable(anchor)));
+             return true;
+         }
+ 

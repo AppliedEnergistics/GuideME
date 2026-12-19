@@ -1,0 +1,16 @@
+--- a/src/main/java/guideme/scene/GuidebookLevelRenderer.java
++++ b/src/main/java/guideme/scene/GuidebookLevelRenderer.java
+@@ -246,11 +246,8 @@ private void renderBlocks(GuidebookLevel level, MultiBufferSource buffers, boole
+                     }
+                 };
+ 
+-                var customRenderer = fluidModelSet.get(fluidState).customRenderer();
+-                if (customRenderer == null || !customRenderer.renderFluid(fluidRenderer, fluidState, level, pos,
+-                        fluidOutput, blockState)) {
+-                    fluidRenderer.tesselate(level, pos, fluidOutput, blockState, fluidState);
+-                }
++                // Fabric: custom fluid renderers are called by the vanilla renderer (Fabric API)
++                fluidRenderer.tesselate(level, pos, fluidOutput, blockState, fluidState);
+             }
+ 
+             if (blockState.getRenderShape() == RenderShape.INVISIBLE) {

@@ -1,0 +1,24 @@
+--- a/src/test/java/guideme/compiler/tags/OptionalSectionCompilerTest.java
++++ b/src/test/java/guideme/compiler/tags/OptionalSectionCompilerTest.java
+@@ -3,19 +3,15 @@
+ import static org.assertj.core.api.Assertions.assertThat;
+ 
+ import guideme.GuidePage;
+-import net.minecraft.server.MinecraftServer;
+-import net.neoforged.testframework.junit.EphemeralTestServerProvider;
++import guideme.fabric.test.MinecraftBootstrapExtension;
+ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.extension.ExtendWith;
+ import org.junit.jupiter.params.ParameterizedTest;
+ import org.junit.jupiter.params.provider.CsvSource;
+ 
+-@ExtendWith(EphemeralTestServerProvider.class)
++@ExtendWith(MinecraftBootstrapExtension.class)
+ class OptionalSectionCompilerTest {
+ 
+-    public OptionalSectionCompilerTest(MinecraftServer server) {
+-    }
+-
+     @ParameterizedTest
+     @CsvSource({
+             "minecraft, true",

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "guideme",
+  "version": "${version}",
+  "name": "GuideME",
+  "description": "GuideME offers the foundation for your mods or modpacks guidebook.",
+  "authors": [
+    "shartte"
+  ],
+  "contact": {
+    "homepage": "https://guideme.appliedenergistics.org",
+    "sources": "https://github.com/AppliedEnergistics/GuideME",
+    "issues": "https://github.com/AppliedEnergistics/GuideME/issues"
+  },
+  "license": [
+    "LGPL-3.0-only",
+    "MIT",
+    "Apache-2.0"
+  ],
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "guideme.internal.GuideME"
+    ],
+    "client": [
+      "guideme.internal.GuideMEClient"
+    ]
+  },
+  "mixins": [
+    "guideme.mixins.json",
+    "guideme.optional.mixins.json",
+    "guideme.fabric.mixins.json"
+  ],
+  "accessWidener": "guideme.accesswidener",
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min_version}",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=21",
+    "fabric-api": ">=${fabric_api_min_version}"
+  },
+  "custom": {
+    "loom:injected_interfaces": {
+      "net/minecraft/client/gui/GuiGraphicsExtractor": [
+        "guideme/fabric/extension/GuiGraphicsExtension"
+      ],
+      "com/mojang/blaze3d/pipeline/RenderPipeline": [
+        "guideme/fabric/extension/RenderPipelineExtension"
+      ]
+    }
+  }
+}

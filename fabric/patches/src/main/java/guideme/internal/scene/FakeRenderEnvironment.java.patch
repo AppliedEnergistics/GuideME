@@ -1,0 +1,20 @@
+--- a/src/main/java/guideme/internal/scene/FakeRenderEnvironment.java
++++ b/src/main/java/guideme/internal/scene/FakeRenderEnvironment.java
+@@ -23,7 +23,6 @@
+ import net.minecraft.world.entity.player.Input;
+ import net.minecraft.world.flag.FeatureFlags;
+ import net.minecraft.world.level.Level;
+-import net.neoforged.neoforge.network.connection.ConnectionType;
+ import org.jetbrains.annotations.Nullable;
+ 
+ public class FakeRenderEnvironment implements AutoCloseable {
+@@ -72,8 +71,7 @@ public static LocalPlayer createFakePlayer(RegistryAccess registries) {
+                     Map.of(),
+                     new ServerLinks(List.of()),
+                     Map.of(),
+-                    false,
+-                    ConnectionType.NEOFORGE));
++                    false));
+         }
+         var levelData = new ClientLevel.ClientLevelData(
+                 Difficulty.NORMAL,

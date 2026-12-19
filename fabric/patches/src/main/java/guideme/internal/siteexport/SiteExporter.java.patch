@@ -1,0 +1,111 @@
+--- a/src/main/java/guideme/internal/siteexport/SiteExporter.java
++++ b/src/main/java/guideme/internal/siteexport/SiteExporter.java
+@@ -36,6 +36,8 @@
+ import java.util.Set;
+ import java.util.function.Consumer;
+ import java.util.function.IntUnaryOperator;
++import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
++import net.fabricmc.loader.api.FabricLoader;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.DetectedVersion;
+ import net.minecraft.client.Minecraft;
+@@ -73,11 +75,6 @@
+ import net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.material.Fluid;
+-import net.neoforged.fml.ModList;
+-import net.neoforged.neoforge.client.event.ClientTickEvent;
+-import net.neoforged.neoforge.common.NeoForge;
+-import net.neoforged.neoforge.fluids.FluidStack;
+-import net.neoforged.neoforge.fluids.crafting.display.FluidStackContentsFactory;
+ import org.apache.commons.io.FilenameUtils;
+ import org.apache.commons.lang3.mutable.MutableBoolean;
+ import org.jetbrains.annotations.ApiStatus;
+@@ -132,10 +129,15 @@ public SiteExporter(Minecraft client, Path outputFolder, Guide guide) {
+      */
+     public void exportOnNextTickAndExit(Runnable completionCallback, Consumer<Exception> errorCallback) {
+         var exportDone = new MutableBoolean();
+-        Consumer<ClientTickEvent.Post> listener = new Consumer<>() {
++        ClientTickEvents.END_CLIENT_TICK.register(new ClientTickEvents.EndTick() {
++            private boolean unregistered; // Fabric events can't be unregistered
++
+             @Override
+-            public void accept(ClientTickEvent.Post post) {
+-                NeoForge.EVENT_BUS.unregister(this);
++            public void onEndTick(Minecraft mc) {
++                if (unregistered) {
++                    return;
++                }
++                unregistered = true;
+ 
+                 if (client.getOverlay() instanceof LoadingOverlay) {
+                     return; // Do nothing while it's loading
+@@ -152,8 +154,7 @@ public void accept(ClientTickEvent.Post post) {
+                     completionCallback.run();
+                 }
+             }
+-        };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        });
+     }
+ 
+     public void export(ExportFeedbackSink feedback) {
+@@ -199,10 +200,6 @@ public void referenceFluid(Fluid fluid) {
+         fluids.add(fluid);
+     }
+ 
+-    public void referenceFluid(FluidStack fluid) {
+-        fluids.add(fluid.getFluid());
+-    }
+-
+     @Override
+     public void referenceSlotDisplay(SlotDisplay display) {
+         for (var stack : display.resolveForStacks(Platform.getSlotDisplayContext())) {
+@@ -228,8 +225,7 @@ public void referenceRecipe(RecipeHolder<?> holder) {
+             visitDisplays(recipeDisplay, display -> {
+                 display.resolve(Platform.getSlotDisplayContext(), SlotDisplay.ItemStackContentsFactory.INSTANCE)
+                         .forEach(this::referenceItem);
+-                display.resolve(Platform.getSlotDisplayContext(), FluidStackContentsFactory.INSTANCE)
+-                        .forEach(this::referenceFluid);
++                // Fabric: vanilla slot displays have no fluid contents (NeoForge: FluidStackContentsFactory)
+             });
+         }
+     }
+@@ -498,13 +494,14 @@ private String getModVersion() {
+             return modVersion;
+         }
+ 
+-        return ModList.get().getModContainerById(guide.getId().getNamespace())
+-                .map(mc -> mc.getModInfo().getVersion().toString())
++        return FabricLoader.getInstance().getModContainer(guide.getId().getNamespace())
++                .map(mc -> mc.getMetadata().getVersion().getFriendlyString())
+                 .orElse("unknown");
+     }
+ 
+     private String getGuideMeVersion() {
+-        return ModList.get().getModContainerById(GuideME.MOD_ID).get().getModInfo().getVersion().toString();
++        return FabricLoader.getInstance().getModContainer(GuideME.MOD_ID).get().getMetadata().getVersion()
++                .getFriendlyString();
+     }
+ 
+     private Path resolvePath(Identifier id) {
+@@ -591,7 +588,9 @@ private void processFluids(Minecraft client,
+                 String fluidId = BuiltInRegistries.FLUID.getKey(fluid).toString();
+ 
+                 var sprite = model.stillMaterial().sprite();
+-                var color = model.fluidTintSource() != null ? model.fluidTintSource().color(fluid.defaultFluidState())
++                // Fabric: the vanilla tint source (NeoForge adds fluid tint sources)
++                var color = model.tintSource() != null
++                        ? model.tintSource().color(fluid.defaultFluidState().createLegacyBlock())
+                         : -1;
+ 
+                 var baseName = "!fluids/" + fluidId.replace(':', '/');
+@@ -612,7 +611,7 @@ private void processFluids(Minecraft client,
+                 );
+ 
+                 String absIconUrl = "/" + outputFolder.relativize(iconPath).toString().replace('\\', '/');
+-                siteExport.addFluid(fluidId, new FluidStack(fluid, 1), absIconUrl);
++                siteExport.addFluid(fluidId, fluid, absIconUrl);
+             }
+         }
+ 
