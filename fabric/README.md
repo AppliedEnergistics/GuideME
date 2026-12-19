@@ -1,0 +1,86 @@
+# GuideME for Fabric
+
+This Gradle subproject builds GuideME for [Fabric](https://fabricmc.net/) from the same sources as the NeoForge build.
+It does not copy them: it compiles `../src/main/java`, `../src/main/resources` and `../src/generated/resources`
+directly and adds the Fabric versions of the few NeoForge-only parts.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `build.gradle` | Fabric Loom build: source sets, dependencies (same shaded libraries as the NeoForge jar), runs, jar checks |
+| `gradle.properties` | Fabric Loader / Fabric API versions to build against, and the minimums for `fabric.mod.json` |
+| `neoforge-only.txt` | Every NeoForge-only file under `../src` and how the Fabric build handles it (see below) |
+| `neoforge-only.gradle` | Reads that list, checks it and applies the patches |
+| `patches/` | Small patches for upstream files with minor loader differences |
+| `src/main/java/guideme/internal/...` | Fabric versions of upstream classes (same class names: entry points, startup, fluids) |
+| `src/main/java/guideme/fabric/...` | Fabric-only glue: client config, client command, mixins, and the NeoForge methods on vanilla classes that the shared sources call (`extension/`) |
+| `src/main/resources` | `fabric.mod.json`, the access widener (instead of the access transformer), mixin config |
+| `src/testmod/resources` | `fabric.mod.json` of the test mod (its guide comes from `../src/testmod`) |
+
+## The NeoForge-only list
+
+Each NeoForge-only upstream file is listed in `neoforge-only.txt` with one of three modes:
+
+- `drop`: not part of the Fabric build (data generation, NeoForge's model loader).
+- `patch`: compiled from a copy with `patches/<path>.patch` applied. Every hunk must match the upstream text exactly
+  (hunks may move), otherwise the build fails and names the file.
+- `replace <sha256> [<fabric path>]`: Fabric has its own version. The hash is the one of the upstream file the
+  Fabric version was written for; when upstream changes that file, the build fails until the change has been ported
+  and the hash updated.
+
+`:fabric:checkNeoForgeOnly` (runs before every Fabric build) fails when a file under `../src` uses NeoForge
+(`net.neoforged`) or is NeoForge metadata without being listed. A new NeoForge file upstream therefore stops the
+Fabric build instead of being compiled or left out silently. Uses of NeoForge's extension methods on vanilla classes
+(no `net.neoforged` import) fail the Fabric compilation. The ones the shared sources need on `GuiGraphics` and
+`RenderPipeline` are provided on Fabric with the same names (`src/main/java/guideme/fabric/extension`, Loom interface
+injection declared in `fabric.mod.json`, implemented by mixins).
+
+After rebasing onto a new upstream version:
+
+```
+gradlew :fabric:build
+# a patch no longer applies:
+gradlew :fabric:preparePatchWorkspace -Pforce   # copies the patched files to fabric/build/patch-workspace
+# ... edit the files there ...
+gradlew :fabric:makePatches                     # writes fabric/patches (needs git)
+# a "replace" file changed upstream: port the change to the Fabric version, then
+gradlew :fabric:updateNeoForgeOnlyHashes
+```
+
+## Tasks
+
+| Task | What it does |
+|---|---|
+| `gradlew :fabric:build` | Fabric jar (`fabric/build/libs/guideme-fabric-<version>.jar`), the shared unit tests (in Fabric Loader), jar checks |
+| `gradlew :fabric:runFabricClient` | Client with GuideME and the test mod (`fabric/run`) |
+| `gradlew :fabric:runFabricGuide` | Client that opens the test mod's guide on startup (`guideme.showOnStartup`) |
+| `gradlew :fabric:runFabricGametestWorld` | Client that joins the world `GametestWorld` |
+| `gradlew :fabric:runFabricServer` | Dedicated server (`fabric/run/server`) |
+| `gradlew :fabric:test` | The unit tests of `../src/test` |
+
+The plain `runClient` / `runServer` stay the NeoForge runs of the root project.
+
+To check the minimum versions of `fabric.mod.json`, run with exactly those versions:
+
+```
+gradlew :fabric:build :fabric:runFabricGuide -PexactFabricVersions -Pfabric_loader_version=<min> -Pfabric_api_version=<min>
+```
+
+## Differences to NeoForge
+
+- Block models are rendered in scenes through the Fabric Renderer API (`FabricBlockModelRenderer`, with the render
+  layer of each quad), without NeoForge's model data.
+- Recipes reach the client through Fabric API's recipe synchronization, which works by recipe serializer (NeoForge:
+  by recipe type). GuideME synchronizes the vanilla serializers of crafting, smelting, blasting and smithing; mods
+  whose guide pages show recipes with their own serializers synchronize those with
+  `RecipeSynchronization.synchronizeRecipeSerializer`.
+- The render pipelines are compiled when first used (NeoForge precompiles registered pipelines), and the logic op GPU
+  feature is not requested (GuideME does not use it).
+- Fluid sprites, colors and names come from Fabric API (`FluidRenderHandlerRegistry`, `FluidVariantAttributes`).
+  `RenderContext.renderFluid(FluidStack, ...)` does not exist; use `renderFluid(Fluid, ...)`.
+- The guide hotkey has no key conflict context (Fabric has none), so the controls screen may show a conflict with an
+  in-game key bound to the same key.
+- The client config is `config/guideme.toml` with the same keys, but there is no config screen.
+- The click sound event is registered on both sides (Fabric syncs the sound event registry).
+- Data generation and the NeoForge test framework are not used; the generated resources are shared.

@@ -1,0 +1,89 @@
+--- a/src/main/java/guideme/scene/level/GuidebookLevel.java
++++ b/src/main/java/guideme/scene/level/GuidebookLevel.java
+@@ -35,6 +35,7 @@
+ import net.minecraft.world.attribute.EnvironmentAttributeSystem;
+ import net.minecraft.world.damagesource.DamageSource;
+ import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.flag.FeatureFlagSet;
+ import net.minecraft.world.flag.FeatureFlags;
+@@ -69,9 +70,6 @@
+ import net.minecraft.world.scores.Scoreboard;
+ import net.minecraft.world.ticks.BlackholeTickAccess;
+ import net.minecraft.world.ticks.LevelTickAccess;
+-import net.neoforged.neoforge.entity.PartEntity;
+-import net.neoforged.neoforge.model.data.ModelData;
+-import net.neoforged.neoforge.model.data.ModelDataManager;
+ import org.jetbrains.annotations.Nullable;
+ 
+ public class GuidebookLevel extends Level {
+@@ -96,7 +94,6 @@ public class GuidebookLevel extends Level {
+     private final ClientLevel.ClientLevelData clientLevelData;
+     private final DeltaTracker.Timer tracker = new DeltaTracker.Timer(20.0F, 0L, def -> def);
+     private float partialTick;
+-    private final ModelDataManager modelDataManager = new ModelDataManager(this);
+     private final EnvironmentAttributeSystem environmentAttributes = EnvironmentAttributeSystem.builder().build();;
+ 
+     public GuidebookLevel() {
+@@ -216,16 +213,6 @@ public float getPartialTick() {
+         return partialTick;
+     }
+ 
+-    @Override
+-    public ModelData getModelData(BlockPos pos) {
+-        return modelDataManager.getAt(pos);
+-    }
+-
+-    @Override
+-    public @Nullable ModelDataManager getModelDataManager() {
+-        return modelDataManager;
+-    }
+-
+     public void onRenderFrame() {
+         var ticksElapsed = tracker.advanceTime(Util.getMillis(), true);
+         if (ticksElapsed > 0) {
+@@ -271,7 +258,6 @@ public Iterable<Entity> getEntitiesForRendering() {
+     public void addEntity(Entity entity) {
+         this.removeEntity(entity.getId(), Entity.RemovalReason.DISCARDED);
+         this.entityStorage.addEntity(entity);
+-        entity.onAddedToLevel();
+         prepareLighting(entity.getOnPos());
+     }
+ 
+@@ -415,26 +401,6 @@ public PotionBrewing potionBrewing() {
+         throw new UnsupportedOperationException();
+     }
+ 
+-    @Override
+-    public void setDayTimeFraction(float v) {
+-        throw new UnsupportedOperationException();
+-    }
+-
+-    @Override
+-    public float getDayTimeFraction() {
+-        throw new UnsupportedOperationException();
+-    }
+-
+-    @Override
+-    public float getDayTimePerTick() {
+-        throw new UnsupportedOperationException();
+-    }
+-
+-    @Override
+-    public void setDayTimePerTick(float v) {
+-        throw new UnsupportedOperationException();
+-    }
+-
+     @Override
+     public FeatureFlagSet enabledFeatures() {
+         return FeatureFlags.DEFAULT_FLAGS;
+@@ -448,7 +414,7 @@ public void explode(@Nullable Entity source, @Nullable DamageSource damageSource
+     }
+ 
+     @Override
+-    public Collection<PartEntity<?>> dragonParts() {
++    public Collection<EnderDragonPart> dragonParts() {
+         return List.of();
+     }
+ 

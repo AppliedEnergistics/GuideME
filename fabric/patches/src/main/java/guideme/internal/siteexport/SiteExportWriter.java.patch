@@ -1,0 +1,42 @@
+--- a/src/main/java/guideme/internal/siteexport/SiteExportWriter.java
++++ b/src/main/java/guideme/internal/siteexport/SiteExportWriter.java
+@@ -45,6 +45,7 @@
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.resources.ResourceKey;
+ import net.minecraft.util.ProblemReporter;
++import net.minecraft.util.context.ContextKeySet;
+ import net.minecraft.util.context.ContextMap;
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.ItemStack;
+@@ -57,7 +58,6 @@
+ import net.minecraft.world.item.crafting.SmithingRecipe;
+ import net.minecraft.world.level.material.Fluid;
+ import net.minecraft.world.level.storage.TagValueOutput;
+-import net.neoforged.neoforge.fluids.FluidStack;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
+@@ -159,11 +159,11 @@ public void addItem(String id, ItemStack stack, String iconPath) {
+         siteExport.items.put(itemInfo.id, itemInfo);
+     }
+ 
+-    public void addFluid(String id, FluidStack fluid, String iconPath) {
++    public void addFluid(String id, Fluid fluid, String iconPath) {
+         var fluidInfo = new FluidInfoJson();
+         fluidInfo.id = id;
+         fluidInfo.icon = iconPath;
+-        fluidInfo.displayName = fluid.getHoverName().getString();
++        fluidInfo.displayName = Platform.getFluidDisplayName(fluid).getString();
+         siteExport.fluids.put(fluidInfo.id, fluidInfo);
+     }
+ 
+@@ -200,7 +200,8 @@ public void addRecipe(ResourceKey<Recipe<?>> id, SingleItemRecipe recipe) {
+     }
+ 
+     public void addRecipe(ResourceKey<Recipe<?>> id, SmithingRecipe recipe) {
+-        var resultItem = recipe.display().getFirst().result().resolveForFirstStack(ContextMap.EMPTY);
++        var resultItem = recipe.display().getFirst().result().resolveForFirstStack(
++                new ContextMap.Builder().create(new ContextKeySet.Builder().build())); // Fabric: no ContextMap.EMPTY
+ 
+         addRecipe(id, recipe, Map.of(
+                 "resultItem", resultItem,

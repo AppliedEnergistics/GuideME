@@ -1,0 +1,22 @@
+--- a/src/main/java/guideme/internal/command/GuideCommand.java
++++ b/src/main/java/guideme/internal/command/GuideCommand.java
+@@ -10,7 +10,6 @@
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.server.level.ServerPlayer;
+-import net.neoforged.neoforge.items.ItemHandlerHelper;
+ 
+ public final class GuideCommand {
+     private GuideCommand() {
+@@ -67,7 +66,10 @@ private static int giveGuide(CommandSourceStack source, Collection<ServerPlayer>
+             Identifier guideId) {
+         var guideItem = Guides.createGuideItem(guideId);
+         for (var target : targets) {
+-            ItemHandlerHelper.giveItemToPlayer(target, guideItem.copy());
++            var stack = guideItem.copy();
++            if (!target.getInventory().add(stack)) {
++                target.drop(stack, false);
++            }
+         }
+ 
+         if (targets.size() == 1) {

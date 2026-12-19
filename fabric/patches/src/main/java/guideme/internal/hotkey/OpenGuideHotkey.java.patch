@@ -1,0 +1,67 @@
+--- a/src/main/java/guideme/internal/hotkey/OpenGuideHotkey.java
++++ b/src/main/java/guideme/internal/hotkey/OpenGuideHotkey.java
+@@ -13,6 +13,9 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Objects;
++import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
++import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
++import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.client.KeyMapping;
+ import net.minecraft.client.Minecraft;
+@@ -22,17 +25,13 @@
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.TooltipFlag;
+-import net.neoforged.neoforge.client.event.ClientTickEvent;
+-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+-import net.neoforged.neoforge.common.NeoForge;
+-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+ 
+ /**
+  * Adds a "Hold X to show guide" tooltip
+  */
+ public final class OpenGuideHotkey {
+     private static final KeyMapping OPEN_GUIDE_MAPPING = new KeyMapping(
+-            "key.guideme.guide", KeyConflictContext.GUI, InputConstants.Type.KEYSYM, InputConstants.KEY_G,
++            "key.guideme.guide", InputConstants.Type.KEYSYM, InputConstants.KEY_G,
+             GuideMEClient.KEYBIND_CATEGORY);
+ 
+     private static final int TICKS_TO_OPEN = 10;
+@@ -54,16 +53,16 @@ private record FoundPage(Guide guide, PageAnchor page) {
+     }
+ 
+     public static void init() {
+-        NeoForge.EVENT_BUS.addListener(
+-                (ItemTooltipEvent evt) -> {
+-                    // Ignore events fired for anything but the current local player,
+-                    // for example while building the search tree for the creative menu
+-                    if (evt.getEntity() != Minecraft.getInstance().player) {
+-                        return;
+-                    }
+-                    handleTooltip(evt.getItemStack(), evt.getFlags(), evt.getToolTip());
+-                });
+-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post evt) -> newTick = true);
++        ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> {
++            // Ignore tooltips that are not shown to the local player, for example while building the search tree
++            // for the creative menu (in the background). Fabric does not pass the player like NeoForge does.
++            var minecraft = Minecraft.getInstance();
++            if (minecraft.player == null || !minecraft.isSameThread()) {
++                return;
++            }
++            handleTooltip(stack, flags, lines);
++        });
++        ClientTickEvents.END_CLIENT_TICK.register(client -> newTick = true);
+     }
+ 
+     private static void handleTooltip(ItemStack itemStack, TooltipFlag tooltipFlag, List<Component> lines) {
+@@ -195,7 +194,7 @@ private static void update(ItemStack itemStack) {
+      * This circumvents any current UI key handling.
+      */
+     private static boolean isKeyHeld() {
+-        int keyCode = getHotkey().getKey().getValue();
++        int keyCode = KeyBindingHelper.getBoundKeyOf(getHotkey()).getValue();
+         var window = Minecraft.getInstance().getWindow();
+ 
+         return InputConstants.isKeyDown(window, keyCode);

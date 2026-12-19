@@ -1,0 +1,135 @@
+--- a/src/main/java/guideme/scene/GuidebookLevelRenderer.java
++++ b/src/main/java/guideme/scene/GuidebookLevelRenderer.java
+@@ -4,13 +4,16 @@
+ import com.mojang.blaze3d.platform.Lighting;
+ import com.mojang.blaze3d.systems.RenderSystem;
+ import com.mojang.blaze3d.vertex.PoseStack;
++import com.mojang.blaze3d.vertex.VertexConsumer;
++import com.mojang.blaze3d.vertex.VertexMultiConsumer;
+ import guideme.color.LightDarkMode;
+ import guideme.internal.scene.FakeRenderEnvironment;
++import guideme.internal.util.FluidBlitter;
+ import guideme.scene.annotation.InWorldAnnotation;
+ import guideme.scene.annotation.InWorldAnnotationRenderer;
+ import guideme.scene.level.GuidebookLevel;
+-import java.util.ArrayList;
+ import java.util.Collection;
++import net.fabricmc.fabric.api.renderer.v1.render.RenderLayerHelper;
+ import net.minecraft.client.Camera;
+ import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.Minecraft;
+@@ -20,7 +23,6 @@
+ import net.minecraft.client.renderer.PerspectiveProjectionMatrixBuffer;
+ import net.minecraft.client.renderer.Sheets;
+ import net.minecraft.client.renderer.SubmitNodeCollector;
+-import net.minecraft.client.renderer.block.model.BlockModelPart;
+ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+@@ -31,6 +33,7 @@
+ import net.minecraft.client.renderer.fog.FogRenderer;
+ import net.minecraft.client.renderer.rendertype.RenderTypes;
+ import net.minecraft.client.renderer.state.CameraRenderState;
++import net.minecraft.client.renderer.texture.OverlayTexture;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.SectionPos;
+ import net.minecraft.data.AtlasIds;
+@@ -38,11 +41,8 @@
+ import net.minecraft.world.level.block.RenderShape;
+ import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.level.dimension.DimensionType;
+-import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
+ import net.minecraft.world.level.material.FluidState;
+ import net.minecraft.world.phys.Vec3;
+-import net.neoforged.neoforge.client.RenderTypeHelper;
+-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+ import org.joml.Matrix4f;
+ import org.joml.Vector4f;
+ 
+@@ -164,7 +164,7 @@ public void renderContent(GuidebookLevel level, MultiBufferSource.BufferSource b
+ 
+             // These would normally be pre-baked, but they are not for us
+             for (var layer : ChunkSectionLayerGroup.OPAQUE.layers()) {
+-                buffers.endBatch(RenderTypeHelper.getEntityRenderType(layer));
++                buffers.endBatch(RenderLayerHelper.getEntityBlockLayer(layer));
+             }
+ 
+             buffers.endBatch(RenderTypes.solidMovingBlock());
+@@ -185,7 +185,7 @@ public void renderContent(GuidebookLevel level, MultiBufferSource.BufferSource b
+                     continue;
+                 }
+                 for (var layer : group.layers()) {
+-                    buffers.endBatch(RenderTypeHelper.getEntityRenderType(layer));
++                    buffers.endBatch(RenderLayerHelper.getEntityBlockLayer(layer));
+                 }
+             }
+         }
+@@ -195,8 +195,8 @@ private void renderBlocks(GuidebookLevel level, MultiBufferSource buffers, boole
+             PoseStack poseStack) {
+         var blockRenderDispatcher = Minecraft.getInstance().getBlockRenderer();
+ 
+-        var randomSource = new SingleThreadedRandomSource(0L);
+-        var modelParts = new ArrayList<BlockModelPart>();
++        // Fabric: the quads of the layers that are not rendered in this pass go nowhere
++        var discard = VertexMultiConsumer.create(new VertexConsumer[0]);
+ 
+         var it = level.getFilledBlocks().iterator();
+         while (it.hasNext()) {
+@@ -206,7 +206,7 @@ private void renderBlocks(GuidebookLevel level, MultiBufferSource buffers, boole
+             if (!fluidState.isEmpty()) {
+                 var layer = ItemBlockRenderTypes.getRenderLayer(fluidState);
+                 if (layer != ChunkSectionLayer.TRANSLUCENT || translucent) {
+-                    var bufferBuilder = buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer));
++                    var bufferBuilder = buffers.getBuffer(RenderLayerHelper.getEntityBlockLayer(layer));
+ 
+                     var sectionPos = SectionPos.of(pos);
+                     var liquidVertexConsumer = new LiquidVertexConsumer(bufferBuilder, sectionPos);
+@@ -222,22 +222,15 @@ private void renderBlocks(GuidebookLevel level, MultiBufferSource buffers, boole
+ 
+             var model = blockRenderDispatcher.getBlockModel(blockState);
+ 
+-            modelParts.clear();
+-            randomSource.setSeed(blockState.getSeed(pos));
+-            model.collectParts(level, pos, blockState, randomSource, modelParts);
+-            if (!translucent) {
+-                modelParts.removeIf(part -> {
+-                    var layer = part.getRenderType(blockState);
+-                    return layer == ChunkSectionLayer.TRANSLUCENT || layer == ChunkSectionLayer.TRIPWIRE;
+-                });
+-            }
+-
++            // Fabric: the model renderer of the Fabric Renderer API (models may emit quads of several layers)
+             poseStack.pushPose();
+             poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
+-            blockRenderDispatcher.renderBatched(blockState, pos, level, poseStack, layer -> {
+-                return buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer));
+-            }, true,
+-                    modelParts);
++            blockRenderDispatcher.getModelRenderer().render(level, model, blockState, pos, poseStack, layer -> {
++                if (!translucent && (layer == ChunkSectionLayer.TRANSLUCENT || layer == ChunkSectionLayer.TRIPWIRE)) {
++                    return discard;
++                }
++                return buffers.getBuffer(RenderLayerHelper.getEntityBlockLayer(layer));
++            }, true, blockState.getSeed(pos), OverlayTexture.NO_OVERLAY);
+             poseStack.popPose();
+         }
+     }
+@@ -262,13 +255,11 @@ private void renderBlockEntities(GuidebookLevel level, FeatureRenderDispatcher d
+     private static void markFluidSpritesActive(FluidState fluidState) {
+         // For Sodium compatibility, ensure the sprites actually animate even if no block is on-screen
+         // that would cause them to, otherwise.
+-        var props = IClientFluidTypeExtensions.of(fluidState);
+-        var sprite1 = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS)
+-                .getSprite(props.getStillTexture());
+-        SodiumCompat.markSpriteActive(sprite1);
+-        var sprite2 = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS)
+-                .getSprite(props.getFlowingTexture());
+-        SodiumCompat.markSpriteActive(sprite2);
++        for (var sprite : FluidBlitter.getSprites(fluidState.getType())) {
++            if (sprite != null) {
++                SodiumCompat.markSpriteActive(sprite);
++            }
++        }
+     }
+ 
+     private <E extends BlockEntity> void handleBlockEntity(PoseStack stack,

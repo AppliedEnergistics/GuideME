@@ -1,0 +1,27 @@
+--- a/src/main/java/guideme/scene/annotation/InWorldAnnotationRenderer.java
++++ b/src/main/java/guideme/scene/annotation/InWorldAnnotationRenderer.java
+@@ -10,6 +10,7 @@
+ import guideme.color.LightDarkMode;
+ import guideme.color.MutableColor;
+ import guideme.internal.GuideME;
++import net.fabricmc.fabric.api.renderer.v1.render.RenderLayerHelper;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.LightTexture;
+ import net.minecraft.client.renderer.MultiBufferSource;
+@@ -23,7 +24,6 @@
+ import net.minecraft.core.Direction;
+ import net.minecraft.data.AtlasIds;
+ import net.minecraft.util.ARGB;
+-import net.neoforged.neoforge.client.RenderTypeHelper;
+ import org.jetbrains.annotations.ApiStatus;
+ import org.joml.Vector3f;
+ 
+@@ -101,7 +101,7 @@ public static void render(MultiBufferSource.BufferSource buffers, Iterable<InWor
+                         1.0);
+             }
+ 
+-            var renderType = RenderTypeHelper.getEntityRenderType(ChunkSectionLayer.TRANSLUCENT);
++            var renderType = RenderLayerHelper.getEntityBlockLayer(ChunkSectionLayer.TRANSLUCENT);
+             var consumer = buffers.getBuffer(renderType);
+ 
+             for (var annotation : annotations) {
