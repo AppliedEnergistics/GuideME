@@ -28,3 +28,16 @@
                      .orElse(null);
          }
  
+@@ -280,6 +277,12 @@ private String getExternalSourceName() {
+             return null;
+         }
+ 
++        // Fabric: the resource packs of mods are named after the mod id
++        var fabricMod = FabricLoader.getInstance().getModContainer(sourcePackId);
++        if (fabricMod.isPresent()) {
++            return fabricMod.get().getMetadata().getName();
++        }
++
+         var pack = Minecraft.getInstance().getResourcePackRepository().getPack(sourcePackId);
+         if (pack != null) {
+             return pack.getDescription().getString();
