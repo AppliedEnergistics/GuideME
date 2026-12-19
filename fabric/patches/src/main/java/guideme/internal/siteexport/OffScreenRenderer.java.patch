@@ -1,0 +1,11 @@
+--- a/src/main/java/guideme/internal/siteexport/OffScreenRenderer.java
++++ b/src/main/java/guideme/internal/siteexport/OffScreenRenderer.java
+@@ -39,7 +39,7 @@ public class OffScreenRenderer implements AutoCloseable {
+ 
+     public OffScreenRenderer(int width, int height) {
+         nativeImage = new NativeImage(width, height, false);
+-        fb = new TextureTarget("GuideME OSR", width, height, true /* with depth */, false /* with stencil */,
++        fb = new TextureTarget("GuideME OSR", width, height, true /* with depth */, // Fabric: no stencil parameter
+                 GpuFormat.RGBA8_UNORM);
+ 
+         device = RenderSystem.getDevice();

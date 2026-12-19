@@ -1,0 +1,45 @@
+--- a/src/main/java/guideme/scene/GuidebookLevelRenderer.java
++++ b/src/main/java/guideme/scene/GuidebookLevelRenderer.java
+@@ -11,6 +11,7 @@
+ import guideme.scene.annotation.InWorldAnnotationRenderer;
+ import guideme.scene.level.GuidebookLevel;
+ import java.util.Collection;
++import net.fabricmc.fabric.api.client.rendering.v1.SubmitRenderPhases;
+ import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.TextureFilteringMethod;
+@@ -37,7 +38,6 @@
+ import net.minecraft.world.level.block.RenderShape;
+ import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.phys.Vec3;
+-import net.neoforged.neoforge.client.submit.RenderPhaseKeys;
+ import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.Nullable;
+ 
+@@ -235,9 +235,9 @@ private void renderBlocks(GuidebookLevel level, SubmitNodeCollector nodes, PoseS
+                 poseStack.popPose();
+ 
+                 if (fluidModelSet.get(fluidState).layer().translucent()) {
+-                    nodes.submitSpecial(RenderPhaseKeys.TRANSLUCENT_BLOCKS_AND_ITEMS, submit);
++                    nodes.submitCustom(SubmitRenderPhases.TRANSLUCENT_BLOCKS_AND_ITEMS, submit);
+                 } else {
+-                    nodes.submitSpecial(RenderPhaseKeys.SOLID, submit);
++                    nodes.submitCustom(SubmitRenderPhases.SOLID, submit);
+                 }
+             }
+ 
+@@ -251,11 +251,11 @@ private void renderBlocks(GuidebookLevel level, SubmitNodeCollector nodes, PoseS
+             poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
+             // Tessellation is deferred until the submits are rendered, so we cannot hold on to the mutable pos
+             var immutablePos = pos.immutable();
+-            nodes.submitSpecial(RenderPhaseKeys.SOLID, new BlockModelFeatureRenderer.Submit(level, immutablePos,
++            nodes.submitCustom(SubmitRenderPhases.SOLID, new BlockModelFeatureRenderer.Submit(level, immutablePos,
+                     poseStack.last().copy(), blockState, false));
+             // Translucent quads have to be rendered after everything else, and are sorted back-to-front
+-            if (model.hasMaterialFlag(level, pos, blockState, BakedQuad.FLAG_TRANSLUCENT)) {
+-                nodes.submitSpecial(RenderPhaseKeys.TRANSLUCENT_BLOCKS_AND_ITEMS,
++            if (model.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT) /* Fabric: no level-aware overload (NeoForge) */) {
++                nodes.submitCustom(SubmitRenderPhases.TRANSLUCENT_BLOCKS_AND_ITEMS,
+                         new BlockModelFeatureRenderer.Submit(level, immutablePos, poseStack.last().copy(), blockState,
+                                 true));
+             }

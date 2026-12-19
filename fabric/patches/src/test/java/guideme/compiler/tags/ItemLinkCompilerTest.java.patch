@@ -1,0 +1,26 @@
+--- a/src/test/java/guideme/compiler/tags/ItemLinkCompilerTest.java
++++ b/src/test/java/guideme/compiler/tags/ItemLinkCompilerTest.java
+@@ -7,21 +7,17 @@
+ import guideme.compiler.PageCompiler;
+ import guideme.compiler.TagCompiler;
+ import guideme.extensions.ExtensionCollection;
++import guideme.fabric.test.MinecraftBootstrapExtension;
+ import guideme.internal.GuideME;
+ import java.io.ByteArrayInputStream;
+ import java.io.IOException;
+ import net.minecraft.resources.Identifier;
+-import net.minecraft.server.MinecraftServer;
+-import net.neoforged.testframework.junit.EphemeralTestServerProvider;
+ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.extension.ExtendWith;
+ 
+-@ExtendWith(EphemeralTestServerProvider.class)
++@ExtendWith(MinecraftBootstrapExtension.class)
+ class ItemLinkCompilerTest {
+ 
+-    public ItemLinkCompilerTest(MinecraftServer server) {
+-    }
+-
+     @Test
+     void testMissingTargetPageFromSameNamespace() throws IOException {
+         var page = compilePage("minecraft:test_page", """

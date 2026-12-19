@@ -1,0 +1,14 @@
+--- a/src/main/java/guideme/navigation/NavigationNode.java
++++ b/src/main/java/guideme/navigation/NavigationNode.java
+@@ -1,10 +1,10 @@
+ package guideme.navigation;
+ 
++import guideme.fabric.util.Lazy;
+ import java.util.List;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.ItemStackTemplate;
+-import net.neoforged.neoforge.common.util.Lazy;
+ import org.jetbrains.annotations.Nullable;
+ 
+ public record NavigationNode(

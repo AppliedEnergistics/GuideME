@@ -1,0 +1,16 @@
+--- a/src/main/java/guideme/scene/FluidModelFeatureRenderer.java
++++ b/src/main/java/guideme/scene/FluidModelFeatureRenderer.java
+@@ -34,11 +34,8 @@ protected void buildGroup(FeatureFrameContext context, List<Submit> submits) {
+             FluidRenderer.Output fluidOutput = layer -> new LiquidVertexConsumer(
+                     getVertexBuilder(getBlockRenderType(layer)), submit.pose);
+ 
+-            var customRenderer = fluidModelSet.get(fluidState).customRenderer();
+-            if (customRenderer == null || !customRenderer.renderFluid(fluidRenderer, fluidState, submit.level,
+-                    submit.pos, fluidOutput, submit.blockState)) {
+-                fluidRenderer.tesselate(submit.level, submit.pos, fluidOutput, submit.blockState, fluidState);
+-            }
++            // Fabric: custom fluid renderers are called by the vanilla renderer (Fabric API)
++            fluidRenderer.tesselate(submit.level, submit.pos, fluidOutput, submit.blockState, fluidState);
+         }
+     }
+ 

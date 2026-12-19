@@ -1,0 +1,21 @@
+--- a/src/main/java/guideme/internal/GuideSourceWatcher.java
++++ b/src/main/java/guideme/internal/GuideSourceWatcher.java
+@@ -24,8 +24,8 @@
+ import java.util.Set;
+ import java.util.concurrent.ExecutorService;
+ import java.util.concurrent.Executors;
++import net.fabricmc.loader.api.FabricLoader;
+ import net.minecraft.resources.Identifier;
+-import net.neoforged.fml.ModList;
+ import org.jetbrains.annotations.Nullable;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+@@ -64,7 +64,7 @@ public GuideSourceWatcher(String namespace, String defaultLanguage, Path sourceF
+         // The namespace does not necessarily *need* to be a mod id, but if it is, the source pack needs to
+         // follow the specific mod-id format. Otherwise we assume it's a resource pack where namespace == pack id,
+         // which is also not 100% correct.
+-        this.sourcePackId = ModList.get().isLoaded(namespace) ? "mod:" + namespace : namespace;
++        this.sourcePackId = FabricLoader.getInstance().isModLoaded(namespace) ? "mod:" + namespace : namespace;
+         this.defaultLanguage = defaultLanguage;
+         this.sourceFolder = sourceFolder;
+         if (!Files.isDirectory(sourceFolder)) {

@@ -1,0 +1,264 @@
+// The Fabric build of GuideME (Fabric Loom without remapping: Minecraft is not obfuscated since 26.1). It compiles the
+// shared sources of the NeoForge build (../src/main/java, ../src/main/resources, ../src/generated/resources) together
+// with the Fabric versions of the NeoForge-only files (fabric/src/main/java). Which upstream files are NeoForge-only, and
+// what happens to each of them, is listed in neoforge-only.txt (see neoforge-only.gradle). See README.md for the tasks.
+plugins {
+    id 'net.fabricmc.fabric-loom'
+    id 'com.gradleup.shadow'
+}
+
+apply plugin: ProjectDefaultsPlugin
+apply from: 'neoforge-only.gradle'
+
+evaluationDependsOn ':markdown'
+
+group = 'org.appliedenergistics'
+version = rootProject.version
+base {
+    archivesName = 'guideme-fabric'
+}
+
+def repoRoot = rootProject.projectDir
+def neoForgeOnly = ext.neoForgeOnlyFiles
+def notNeoForgeOnly = { FileTreeElement e -> !e.directory && neoForgeOnly.contains(e.file.canonicalPath) }
+def patched = ext.neoForgePatchedDir
+def testModGuidePath = new File(repoRoot, 'src/testmod/resources/assets/testmod/guides/testmod/guide').absolutePath
+
+sourceSets {
+    main {
+        java {
+            srcDir(new File(repoRoot, 'src/main/java'))
+            srcDir(new File(repoRoot, 'src/main/flatbuffers/generated'))
+            srcDir(files(patched.map { it.dir('main/java') }).builtBy('applyNeoForgePatches'))
+            exclude(notNeoForgeOnly)
+        }
+        resources {
+            srcDir(new File(repoRoot, 'src/main/resources'))
+            srcDir(new File(repoRoot, 'src/generated/resources'))
+            exclude(notNeoForgeOnly)
+            exclude('.cache/**')
+        }
+    }
+    test {
+        java {
+            srcDir(new File(repoRoot, 'src/test/java'))
+            srcDir(files(patched.map { it.dir('test/java') }).builtBy('applyNeoForgePatches'))
+            exclude(notNeoForgeOnly)
+        }
+    }
+    // the test mod with its guide (resources only, like upstream's src/testmod)
+    testmod {
+        resources {
+            srcDir(new File(repoRoot, 'src/testmod/resources'))
+            exclude(notNeoForgeOnly)
+        }
+    }
+}
+
+configurations {
+    shaded {
+        transitive = false
+    }
+    localImplementation
+    // Dependencies only used for the guide export, but not shipped (like the NeoForge build)
+    guideExportOnly
+    compileClasspath.extendsFrom guideExportOnly
+    runtimeClasspath.extendsFrom guideExportOnly
+    compileClasspath.extendsFrom localImplementation
+    runtimeClasspath.extendsFrom localImplementation
+    testCompileClasspath.extendsFrom localImplementation
+    testRuntimeClasspath.extendsFrom localImplementation
+    // the runs use the testmod source set: it needs the game, Fabric and GuideME's libraries
+    testmodCompileClasspath.extendsFrom compileClasspath
+    testmodRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+// -PexactFabricVersions: compile, test and run with exactly fabric_loader_version and the Fabric API modules of
+// fabric_api_version (to check the minimums of fabric.mod.json), e.g.
+// gradlew :fabric:runFabricGuide -Pfabric_loader_version=0.16.0 -Pfabric_api_version=0.116.0+1.21.1 -PexactFabricVersions
+if (project.hasProperty('exactFabricVersions')) {
+    dependencies {
+        implementation enforcedPlatform("net.fabricmc.fabric-api:fabric-api-bom:${fabric_api_version}")
+    }
+    configurations.configureEach { resolutionStrategy.force "net.fabricmc:fabric-loader:${fabric_loader_version}" }
+}
+
+dependencies {
+    // fabric_minecraft_version: Mojang's id of the version, where it differs from upstream's minecraft_version
+    minecraft "com.mojang:minecraft:${project.findProperty('fabric_minecraft_version') ?: minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // the same libraries as the NeoForge build, shaded and relocated into the jar
+    shaded project(path: ':markdown', configuration: 'archives')
+    implementation(project(':markdown')) {
+        transitive = false
+    }
+    shaded(localImplementation("io.methvin:directory-watcher:${directory_watcher_version}") { transitive = false })
+    shaded(localImplementation("org.yaml:snakeyaml:${snakeyaml_version}") { transitive = false })
+    shaded(localImplementation("com.google.flatbuffers:flatbuffers-java:${flatbuffers_version}") { transitive = false })
+    shaded(localImplementation("org.apache.lucene:lucene-core:${lucene_version}"))
+    shaded(localImplementation("org.apache.lucene:lucene-analysis-common:${lucene_version}"))
+    shaded(localImplementation("org.apache.lucene:lucene-queryparser:${lucene_version}"))
+    shaded(localImplementation("org.apache.lucene:lucene-facet:${lucene_version}"))
+    shaded(localImplementation("org.apache.lucene:lucene-queries:${lucene_version}"))
+    shaded(localImplementation("org.apache.lucene:lucene-highlighter:${lucene_version}"))
+    shaded(localImplementation("org.apache.lucene:lucene-memory:${lucene_version}"))
+
+    guideExportOnly("org.bytedeco:ffmpeg-platform:${ffmpeg_version}")
+
+    // unit tests: the shared tests of ../src/test, run inside Fabric Loader (fabric-loader-junit)
+    testImplementation(platform("org.junit:junit-bom:${junit_version}"))
+    testImplementation(platform("org.assertj:assertj-bom:${assertj_version}"))
+    testImplementation("org.junit.jupiter:junit-jupiter-api")
+    testImplementation("org.junit.jupiter:junit-jupiter-params")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
+    testImplementation("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.assertj:assertj-core")
+    if (project.hasProperty('awaitility_version')) {
+        testImplementation("org.awaitility:awaitility:${awaitility_version}")
+    }
+    testImplementation("org.mockito:mockito-junit-jupiter:5.21.0")
+    testImplementation("net.fabricmc:fabric-loader-junit:${fabric_loader_version}")
+
+    testmodImplementation sourceSets.main.output
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/guideme.accesswidener')
+    mods {
+        guideme {
+            sourceSet sourceSets.main
+        }
+        testmod {
+            sourceSet sourceSets.testmod
+        }
+    }
+    // The run tasks carry "Fabric" in their names: the plain runClient / runServer are the NeoForge ones of the root
+    // project. All runs load GuideME and the test mod, in fabric/run/ (upstream's runs use run/).
+    runs {
+        configureEach {
+            source sourceSets.testmod
+            ideConfigGenerated false
+            property 'guideme.testmod.guide.sources', testModGuidePath
+        }
+        fabricClient {
+            client()
+            runDir = 'run'
+        }
+        fabricServer {
+            server()
+            runDir = 'run/server'
+        }
+        fabricGametestWorld {
+            client()
+            runDir = 'run'
+            programArgs '--username', 'GuideMEDev', '--quickPlaySingleplayer', 'GametestWorld'
+        }
+        fabricGuide {
+            client()
+            runDir = 'run'
+            property 'guideme.showOnStartup', 'testmod:guide'
+        }
+    }
+}
+// Loom's default runs would answer the root's runClient / runServer (NeoForge) as well
+loom.runs.matching { it.name in ['client', 'server'] }.configureEach { ideConfigGenerated false }
+tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach { enabled = false }
+
+tasks.named('compileJava') { dependsOn 'applyNeoForgePatches' }
+tasks.named('compileTestJava') { dependsOn 'applyNeoForgePatches' }
+tasks.named('processResources') { dependsOn 'checkNeoForgeOnly' }
+
+test {
+    useJUnitPlatform()
+    systemProperty 'guideme.testmod.guide.sources', testModGuidePath
+    // Fabric Loader writes its logs into the working directory
+    def testRunDir = layout.buildDirectory.dir('test-run')
+    workingDir = testRunDir
+    doFirst { testRunDir.get().asFile.mkdirs() }
+}
+
+def modProperties = [
+        'version'                 : project.version,
+        'fabric_loader_min_version': fabric_loader_min_version,
+        'fabric_api_min_version'  : fabric_api_min_version,
+        'minecraft_version_range' : fabric_minecraft_version_range,
+]
+tasks.named('processResources', ProcessResources) {
+    inputs.properties modProperties
+    filesMatching('fabric.mod.json') { expand modProperties }
+}
+
+jar {
+    archiveClassifier = 'dev-plain'
+    // only the released (shaded) jar goes to build/libs
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+    manifest {
+        attributes.put('Implementation-Version', project.version)
+    }
+}
+
+shadow {
+    addShadowVariantIntoJavaComponent = false
+}
+
+// the released jar: the libraries are shaded and relocated like in the NeoForge jar
+shadowJar {
+    from sourceSets.main.output
+    dependencies {
+        exclude 'META-INF/maven/**'
+    }
+    mergeServiceFiles()
+
+    relocate 'io.methvin', 'guideme.internal.shaded.methvin'
+    relocate 'org.yaml.snakeyaml', 'guideme.internal.shaded.snakeyaml'
+    relocate 'com.google.flatbuffers', 'guideme.internal.shaded.flatbuffers'
+    relocate 'org.apache.lucene', 'guideme.internal.shaded.lucene'
+    relocate 'org.tartarus.snowball', 'guideme.internal.shaded.snowball'
+
+    configurations = [project.configurations.shaded]
+    archiveClassifier = ''
+    from(new File(repoRoot, 'LICENSE.md'))
+}
+
+// The released jar: GuideME's classes and the relocated libraries only, the Fabric metadata, no NeoForge files
+tasks.register('verifyFabricJar') {
+    group = 'verification'
+    def jarFile = tasks.named('shadowJar').flatMap { it.archiveFile }
+    dependsOn 'shadowJar'
+    def expectedVersion = project.version.toString()
+    def report = layout.buildDirectory.file('verifyFabricJar.txt')
+    outputs.file(report)
+    doLast {
+        def f = jarFile.get().asFile
+        def problems = []
+        def names
+        def modJson
+        new java.util.zip.ZipFile(f).withCloseable { zip ->
+            names = zip.entries().collect { it.name }
+            ['fabric.mod.json', 'guideme.accesswidener', 'guideme.mixins.json', 'guideme.optional.mixins.json',
+             'guideme.fabric.mixins.json', 'LICENSE.md', 'NOTICE'].each { if (!names.contains(it)) problems << "missing ${it}" }
+            if (names.contains('fabric.mod.json')) {
+                modJson = new groovy.json.JsonSlurper().parse(zip.getInputStream(zip.getEntry('fabric.mod.json')))
+            }
+        }
+        names.findAll { it.endsWith('.class') && !it.startsWith('guideme/') && !it.startsWith('META-INF/versions/') }.each {
+            problems << "class outside the guideme package: ${it}"
+        }
+        names.findAll { it.startsWith('META-INF/versions/') && it.endsWith('.class') && !it.matches('META-INF/versions/\\d+/guideme/.*') }.each {
+            problems << "versioned class outside the guideme package: ${it}"
+        }
+        names.findAll { it == 'META-INF/neoforge.mods.toml' || it == 'META-INF/accesstransformer.cfg' || it.startsWith('testmod') || it.startsWith('assets/testmod/') }.each {
+            problems << "file that does not belong into the Fabric jar: ${it}"
+        }
+        if (modJson != null && modJson.version != expectedVersion) problems << "fabric.mod.json version ${modJson.version}, expected ${expectedVersion}"
+        def text = "Fabric jar ${f.name}: ${names.size()} files, ${names.count { it.endsWith('.class') }} classes, " +
+                "${(f.length() / 1024 / 1024).round(1)} MB, version ${modJson?.version}\n" +
+                (problems ? problems.collect { "PROBLEM: ${it}" }.join('\n') : 'OK') + '\n'
+        report.get().asFile.text = text
+        logger.lifecycle(text.trim())
+        if (problems) throw new GradleException("verifyFabricJar: ${problems.size()} problem(s), see ${report.get().asFile}")
+    }
+}
+tasks.named('check') { dependsOn 'verifyFabricJar', 'checkNeoForgeOnly' }
