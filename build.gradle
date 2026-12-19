@@ -251,11 +251,8 @@ final proguardJar = tasks.register('proguardJar', proguard.gradle.ProGuardTask) 
     dependsOn shadowJar
     outputs.upToDateWhen { false }
 
-    if (JavaLanguageVersion.current().asInt() <= 8) {
-        libraryjars "${System.getProperty('java.home')}/lib/rt.jar"
-    } else {
-        libraryjars "${System.getProperty('java.home')}/jmods"
-    }
+    // The JDK classes come from the compile toolchain: the Gradle daemon may run on a JDK without jmods (JEP 493)
+    libraryjars javaToolchains.compilerFor(java.toolchain).map { it.metadata.installationPath.dir('jmods') }.get()
     libraryjars(configurations.compileClasspath)
 
     injars(shadowJar.archiveFile)
