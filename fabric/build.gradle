@@ -68,6 +68,9 @@ configurations {
     runtimeClasspath.extendsFrom localImplementation
     testCompileClasspath.extendsFrom localImplementation
     testRuntimeClasspath.extendsFrom localImplementation
+    // the runs use the testmod source set: it needs the game, Fabric and GuideME's libraries
+    testmodCompileClasspath.extendsFrom compileClasspath
+    testmodRuntimeClasspath.extendsFrom runtimeClasspath
 }
 
 // -PexactFabricVersions: compile, test and run with exactly fabric_loader_version and the Fabric API modules of
