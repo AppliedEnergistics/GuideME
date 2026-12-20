@@ -21,6 +21,7 @@ import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -153,18 +154,33 @@ public final class GuideOnStartup {
         return future;
     }
 
+    /**
+     * The pack source of the mods' data packs. Fabric API adds it only to the pack repositories of worlds and servers
+     * and has no API for other pack repositories, so its internal pack source is used, like Fabric API does for the
+     * world creation screen. Should a later Fabric API move or change it, only the vanilla data packs are loaded
+     * instead of failing.
+     */
+    private static RepositorySource modDataPackSource() {
+        try {
+            return new ModResourcePackCreator(PackType.SERVER_DATA);
+        } catch (LinkageError e) {
+            LOG.warn("Fabric API's pack source for the mods' data packs is not available, loading the vanilla data "
+                    + "packs only", e);
+            return consumer -> {
+            };
+        }
+    }
+
     // Run a fake datapack reload to properly compile the page (Recipes, Tags, etc.)
     // Only used when we try to compile pages before entering a world (validation, show on startup)
     public static void runDatapackReload() {
         try {
             var layeredAccess = RegistryLayer.createRegistryAccess();
 
-            // The mods' data packs (NeoForge: ResourcePackLoader.populatePackRepository): Fabric API adds
-            // its mod pack source only to the pack repositories of worlds and servers and has no API for
-            // others, so it is added here like Fabric API does for the world creation screen.
+            // The data packs of the mods (NeoForge: ResourcePackLoader.populatePackRepository)
             PackRepository packRepository = new PackRepository(
                     new ServerPacksSource(new DirectoryValidator(path -> false)),
-                    new ModResourcePackCreator(PackType.SERVER_DATA));
+                    modDataPackSource());
             packRepository.reload();
             packRepository.setSelected(packRepository.getAvailableIds());
 
