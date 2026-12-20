@@ -4,6 +4,11 @@ This Gradle subproject builds GuideME for [Fabric](https://fabricmc.net/) from t
 It does not copy them: it compiles `../src/main/java`, `../src/main/resources` and `../src/generated/resources`
 directly and adds the Fabric versions of the few NeoForge-only parts.
 
+The Fabric build is only part of the Gradle build when the property `enableFabric` is set: `gradlew -PenableFabric ...`,
+`enableFabric=true` in `~/.gradle/gradle.properties`, or the environment variable `ORG_GRADLE_PROJECT_enableFabric=true`.
+Without it, the NeoForge build does not configure Fabric Loom and does not depend on the Fabric port being up to date.
+Upstream's CI builds it in a separate step that does not fail the workflow (`.github/workflows/build.yml`).
+
 ## Layout
 
 | Path | What it is |
@@ -41,32 +46,32 @@ on vanilla classes (no `net.neoforged` import) fail the Fabric compilation.
 After rebasing onto a new upstream version:
 
 ```
-gradlew :fabric:build
+gradlew -PenableFabric :fabric:build
 # a patch no longer applies:
-gradlew :fabric:preparePatchWorkspace -Pforce   # copies the patched files to fabric/build/patch-workspace
+gradlew -PenableFabric :fabric:preparePatchWorkspace -Pforce   # copies the patched files to fabric/build/patch-workspace
 # ... edit the files there ...
-gradlew :fabric:makePatches                     # writes fabric/patches (needs git)
+gradlew -PenableFabric :fabric:makePatches                     # writes fabric/patches (needs git)
 # a "replace" file changed upstream: port the change to the Fabric version, then
-gradlew :fabric:updateNeoForgeOnlyHashes
+gradlew -PenableFabric :fabric:updateNeoForgeOnlyHashes
 ```
 
 ## Tasks
 
 | Task | What it does |
 |---|---|
-| `gradlew :fabric:build` | Fabric jar (`fabric/build/libs/guideme-fabric-<version>.jar`), the shared unit tests (in Fabric Loader), jar checks |
-| `gradlew :fabric:runFabricClient` | Client with GuideME and the test mod (`fabric/run`) |
-| `gradlew :fabric:runFabricGuide` | Client that opens the test mod's guide on startup (`guideme.showOnStartup`) |
-| `gradlew :fabric:runFabricGametestWorld` | Client that joins the world `GametestWorld` |
-| `gradlew :fabric:runFabricServer` | Dedicated server (`fabric/run/server`) |
-| `gradlew :fabric:test` | The unit tests of `../src/test` |
+| `gradlew -PenableFabric :fabric:build` | Fabric jar (`fabric/build/libs/guideme-fabric-<version>.jar`), the shared unit tests (in Fabric Loader), jar checks |
+| `gradlew -PenableFabric :fabric:runFabricClient` | Client with GuideME and the test mod (`fabric/run`) |
+| `gradlew -PenableFabric :fabric:runFabricGuide` | Client that opens the test mod's guide on startup (`guideme.showOnStartup`) |
+| `gradlew -PenableFabric :fabric:runFabricGametestWorld` | Client that joins the world `GametestWorld` |
+| `gradlew -PenableFabric :fabric:runFabricServer` | Dedicated server (`fabric/run/server`) |
+| `gradlew -PenableFabric :fabric:test` | The unit tests of `../src/test` |
 
 The plain `runClient` / `runServer` stay the NeoForge runs of the root project.
 
 To check the minimum versions of `fabric.mod.json`, run with exactly those versions:
 
 ```
-gradlew :fabric:build :fabric:runFabricGuide -PexactFabricVersions -Pfabric_loader_version=<min> -Pfabric_api_version=<min>
+gradlew -PenableFabric :fabric:build :fabric:runFabricGuide -PexactFabricVersions -Pfabric_loader_version=<min> -Pfabric_api_version=<min>
 ```
 
 ## Differences to NeoForge

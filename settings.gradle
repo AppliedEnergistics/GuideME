@@ -22,8 +22,15 @@ pluginManagement {
 plugins {
     id 'net.neoforged.moddev.repositories'
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-    // declares the repositories of the Fabric build (fabric/) here, since projects may not declare their own
-    id 'fabric-loom'
+    id 'fabric-loom' apply false
+}
+
+// The Fabric build in fabric/ (see fabric/README.md) is only part of the build with -PenableFabric, so that the
+// NeoForge build and its CI do not depend on it
+def enableFabric = providers.gradleProperty('enableFabric').map { it.isEmpty() || it.toBoolean() }.getOrElse(false)
+if (enableFabric) {
+    // declares the repositories of the Fabric build here, since projects may not declare their own
+    apply plugin: 'fabric-loom'
 }
 
 dependencyResolutionManagement {
@@ -36,4 +43,6 @@ dependencyResolutionManagement {
 
 rootProject.name = 'guideme'
 include 'markdown'
-include 'fabric'
+if (enableFabric) {
+    include 'fabric'
+}
