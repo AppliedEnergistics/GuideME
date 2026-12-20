@@ -79,6 +79,8 @@ gradlew :fabric:build :fabric:runFabricGuide -PexactFabricVersions -Pfabric_load
   by recipe type). GuideME synchronizes the vanilla serializers (among them those of crafting, smelting, blasting and smithing); mods
   whose guide pages show recipes with their own serializers synchronize those with
   `RecipeSynchronization.synchronizeRecipeSerializer`.
+- Before entering a world, GuideME loads the data packs itself to show recipes; the mods' data packs come from Fabric
+  API's mod pack source (Fabric API has no public API for it).
 - The render pipelines are compiled when first used (NeoForge precompiles registered pipelines), and the logic op GPU
   feature is not requested (GuideME does not use it).
 - Fluid sprites and colors come from the vanilla fluid models, without NeoForge's fluid tint sources; fluid names from

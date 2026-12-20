@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ForkJoinPool;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.impl.resource.pack.ModResourcePackCreator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Screen;
@@ -34,8 +35,7 @@ import org.slf4j.LoggerFactory;
  * Utility class for facilitating the use of the Guide without entering the game.
  * <p>
  * Fabric version: the screen to open is swapped by {@code guideme.fabric.mixin.GuiMixin} (NeoForge:
- * ScreenEvent.Opening) and the mod data packs come from Fabric API's pack repository hook (NeoForge:
- * ResourcePackLoader).
+ * ScreenEvent.Opening) and the mod data packs come from Fabric API's mod pack source (NeoForge: ResourcePackLoader).
  */
 public final class GuideOnStartup {
     private static final Logger LOG = LoggerFactory.getLogger(GuideOnStartup.class);
@@ -159,9 +159,12 @@ public final class GuideOnStartup {
         try {
             var layeredAccess = RegistryLayer.createRegistryAccess();
 
+            // The mods' data packs (NeoForge: ResourcePackLoader.populatePackRepository): Fabric API adds
+            // its mod pack source only to the pack repositories of worlds and servers and has no API for
+            // others, so it is added here like Fabric API does for the world creation screen.
             PackRepository packRepository = new PackRepository(
-                    new ServerPacksSource(new DirectoryValidator(path -> false)));
-            // Fabric API adds the data packs of the mods to every pack repository with the vanilla data pack source
+                    new ServerPacksSource(new DirectoryValidator(path -> false)),
+                    new ModResourcePackCreator(PackType.SERVER_DATA));
             packRepository.reload();
             packRepository.setSelected(packRepository.getAvailableIds());
 
