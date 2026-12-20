@@ -19,9 +19,11 @@
 package guideme.internal.util;
 
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.world.level.material.Fluid;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Creates a {@link Blitter} to draw fluids into the user interface.
@@ -52,10 +54,17 @@ public final class FluidBlitter {
         return handler.getFluidSprites(null, null, fluid.defaultFluidState());
     }
 
-    @Nullable
+    /**
+     * The still sprite of a fluid, or the missing texture if the fluid has no render handler or sprite (NeoForge: the
+     * block atlas also returns its missing texture for fluids without a still texture).
+     */
     public static TextureAtlasSprite getStillSprite(Fluid fluid) {
         var sprites = getSprites(fluid);
-        return sprites.length > 0 ? sprites[0] : null;
+        if (sprites.length > 0 && sprites[0] != null) {
+            return sprites[0];
+        }
+        return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS)
+                .getSprite(MissingTextureAtlasSprite.getLocation());
     }
 
     public static int getTintColor(Fluid fluid) {
