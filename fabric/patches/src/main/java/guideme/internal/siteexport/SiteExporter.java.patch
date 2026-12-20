@@ -1,6 +1,14 @@
 --- a/src/main/java/guideme/internal/siteexport/SiteExporter.java
 +++ b/src/main/java/guideme/internal/siteexport/SiteExporter.java
-@@ -33,6 +33,8 @@
+@@ -11,6 +11,7 @@
+ import guideme.internal.GuideME;
+ import guideme.internal.GuideOnStartup;
+ import guideme.internal.siteexport.mdastpostprocess.PageExportPostProcessor;
++import guideme.internal.util.FluidBlitter;
+ import guideme.internal.util.Platform;
+ import guideme.navigation.NavigationNode;
+ import guideme.siteexport.ExportableResourceProvider;
+@@ -33,6 +34,8 @@
  import java.util.Set;
  import java.util.function.Consumer;
  import java.util.function.IntUnaryOperator;
@@ -9,7 +17,7 @@
  import net.minecraft.ChatFormatting;
  import net.minecraft.DetectedVersion;
  import net.minecraft.client.Minecraft;
-@@ -69,11 +71,6 @@
+@@ -69,11 +72,6 @@
  import net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay;
  import net.minecraft.world.level.block.Blocks;
  import net.minecraft.world.level.material.Fluid;
@@ -21,7 +29,7 @@
  import org.apache.commons.io.FilenameUtils;
  import org.apache.commons.lang3.mutable.MutableBoolean;
  import org.jetbrains.annotations.ApiStatus;
-@@ -128,10 +125,15 @@ public SiteExporter(Minecraft client, Path outputFolder, Guide guide) {
+@@ -128,10 +126,15 @@ public SiteExporter(Minecraft client, Path outputFolder, Guide guide) {
       */
      public void exportOnNextTickAndExit(Runnable completionCallback, Consumer<Exception> errorCallback) {
          var exportDone = new MutableBoolean();
@@ -40,7 +48,7 @@
  
                  if (client.gui.overlay() instanceof LoadingOverlay) {
                      return; // Do nothing while it's loading
-@@ -148,8 +150,7 @@ public void accept(ClientTickEvent.Post post) {
+@@ -148,8 +151,7 @@ public void accept(ClientTickEvent.Post post) {
                      completionCallback.run();
                  }
              }
@@ -50,7 +58,7 @@
      }
  
      public void export(ExportFeedbackSink feedback) {
-@@ -195,10 +196,6 @@ public void referenceFluid(Fluid fluid) {
+@@ -195,10 +197,6 @@ public void referenceFluid(Fluid fluid) {
          fluids.add(fluid);
      }
  
@@ -61,7 +69,7 @@
      @Override
      public void referenceSlotDisplay(SlotDisplay display) {
          for (var stack : display.resolveForStacks(Platform.getSlotDisplayContext())) {
-@@ -224,8 +221,7 @@ public void referenceRecipe(RecipeHolder<?> holder) {
+@@ -224,8 +222,7 @@ public void referenceRecipe(RecipeHolder<?> holder) {
              visitDisplays(recipeDisplay, display -> {
                  display.resolve(Platform.getSlotDisplayContext(), SlotDisplay.ItemStackContentsFactory.INSTANCE)
                          .forEach(this::referenceItem);
@@ -71,7 +79,7 @@
              });
          }
      }
-@@ -490,13 +486,14 @@ private String getModVersion() {
+@@ -490,13 +487,14 @@ private String getModVersion() {
              return modVersion;
          }
  
@@ -89,18 +97,18 @@
      }
  
      private Path resolvePath(Identifier id) {
-@@ -582,7 +579,9 @@ private void processFluids(Minecraft client,
+@@ -582,8 +580,8 @@ private void processFluids(Minecraft client,
                  String fluidId = BuiltInRegistries.FLUID.getKey(fluid).toString();
  
                  var sprite = model.stillMaterial().sprite();
 -                var color = model.fluidTintSource() != null ? model.fluidTintSource().color(fluid.defaultFluidState())
-+                // Fabric: the vanilla tint source (NeoForge adds fluid tint sources)
-+                var color = model.tintSource() != null
-+                        ? model.tintSource().color(fluid.defaultFluidState().createLegacyBlock())
-                         : -1;
+-                        : -1;
++                // Fabric: the vanilla tint source, and the default water color like NeoForge's fluid tint sources
++                var color = FluidBlitter.getTintColor(fluid);
  
                  var baseName = "!fluids/" + fluidId.replace(':', '/');
-@@ -602,7 +601,7 @@ private void processFluids(Minecraft client,
+                 var iconPath = renderAndWrite(
+@@ -602,7 +600,7 @@ private void processFluids(Minecraft client,
                  );
  
                  String absIconUrl = "/" + outputFolder.relativize(iconPath).toString().replace('\\', '/');
