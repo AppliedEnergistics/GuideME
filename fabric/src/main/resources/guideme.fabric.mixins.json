@@ -4,6 +4,7 @@
   "package": "guideme.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "KeyMappingMixin",
     "MinecraftMixin",
     "ModelManagerMixin",
     "TextureAtlasMixin"

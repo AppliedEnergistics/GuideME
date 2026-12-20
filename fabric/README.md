@@ -81,7 +81,9 @@ gradlew -PenableFabric :fabric:build :fabric:runFabricGuide -PexactFabricVersion
 - Fluid sprites, colors and names come from Fabric API (`FluidRenderHandlerRegistry`, `FluidVariantAttributes`).
   `RenderContext.renderFluid(FluidStack, ...)` does not exist; use `renderFluid(Fluid, ...)`.
 - The guide hotkey has no key conflict context (Fabric has none), so the controls screen may show a conflict with an
-  in-game key bound to the same key.
+  in-game key bound to the same key. Vanilla 1.21.1 keeps one key mapping per key for in-game input, so the guide
+  hotkey is kept out of it (`KeyMappingMixin`) and does not take the key from another mod's in-game key mapping;
+  GuideME reads the key itself.
 - The client config is `config/guideme.toml` with the same keys, but there is no config screen.
 - Before entering a world, GuideME loads the data packs itself to show recipes; the mods' data packs come from Fabric
   API's mod pack source (Fabric API has no public API for it).
