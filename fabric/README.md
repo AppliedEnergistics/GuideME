@@ -82,7 +82,8 @@ gradlew :fabric:build :fabric:runFabricGuide -PexactFabricVersions -Pfabric_load
   API's mod pack source (Fabric API has no public API for it).
 - The render pipelines are compiled when first used (NeoForge precompiles registered pipelines), and the logic op GPU
   feature is not requested (GuideME does not use it).
-- Fluid sprites and colors come from the vanilla fluid models, without NeoForge's fluid tint sources; fluid names from
+- Fluid sprites and colors come from the vanilla fluid models, without NeoForge's fluid tint sources (water gets the
+  default water color outside a level, as on NeoForge); fluid names from
   Fabric API (`FluidVariantAttributes`). `RenderContext.renderFluid(FluidStack, ...)` does not exist; use
   `renderFluid(Fluid, ...)`.
 - The navigation tree's item icons are `guideme.fabric.util.Lazy` (NeoForge: `net.neoforged.neoforge.common.util.Lazy`,
