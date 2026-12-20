@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.impl.resource.loader.ModResourcePackCreator;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
@@ -32,8 +33,8 @@ import org.slf4j.LoggerFactory;
  * Utility class for facilitating the use of the Guide without entering the game.
  * <p>
  * Fabric version: the screen to open is swapped by {@code guideme.fabric.mixin.MinecraftMixin} (NeoForge:
- * ScreenEvent.Opening), the mod data packs come from Fabric API's pack repository hook (NeoForge: ResourcePackLoader),
- * and the data pack registries from {@link RegistryDataLoader#WORLDGEN_REGISTRIES}, which Fabric API extends with the
+ * ScreenEvent.Opening), the mod data packs come from Fabric API's mod pack source (NeoForge: ResourcePackLoader), and
+ * the data pack registries from {@link RegistryDataLoader#WORLDGEN_REGISTRIES}, which Fabric API extends with the
  * modded ones (NeoForge: DataPackRegistriesHooks).
  */
 public final class GuideOnStartup {
@@ -158,9 +159,12 @@ public final class GuideOnStartup {
         try {
             var layeredAccess = RegistryLayer.createRegistryAccess();
 
-            // Fabric API adds the data packs of the mods to every pack repository with the vanilla data pack source
+            // The mods' data packs (NeoForge: ResourcePackLoader.populatePackRepository): Fabric API adds
+            // its mod pack source only to the pack repositories of worlds and servers and has no API for
+            // others, so it is added here like Fabric API does for the world creation screen.
             PackRepository packRepository = new PackRepository(
-                    new ServerPacksSource(new DirectoryValidator(path -> false)));
+                    new ServerPacksSource(new DirectoryValidator(path -> false)),
+                    new ModResourcePackCreator(PackType.SERVER_DATA));
             packRepository.reload();
             packRepository.setSelected(packRepository.getAvailableIds());
 

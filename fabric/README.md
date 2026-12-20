@@ -75,5 +75,7 @@ gradlew :fabric:build :fabric:runFabricGuide -PexactFabricVersions -Pfabric_load
 - The guide hotkey has no key conflict context (Fabric has none), so the controls screen may show a conflict with an
   in-game key bound to the same key.
 - The client config is `config/guideme.toml` with the same keys, but there is no config screen.
+- Before entering a world, GuideME loads the data packs itself to show recipes; the mods' data packs come from Fabric
+  API's mod pack source (Fabric API has no public API for it).
 - The click sound event is registered on both sides (Fabric syncs the sound event registry).
 - Data generation and the NeoForge test framework are not used; the generated resources are shared.
