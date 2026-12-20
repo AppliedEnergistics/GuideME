@@ -22,7 +22,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 
 /**
@@ -67,31 +66,16 @@ public class GuideME implements ModInitializer {
     }
 
     /**
-     * The vanilla serializers of the recipes of {@link #synchronizedRecipeTypes()}. Fabric API synchronizes recipes by
-     * serializer (NeoForge: by type), so the recipes of other mods' serializers reach the client only when those mods
-     * synchronize them with {@link RecipeSynchronization}.
+     * Fabric API synchronizes recipes by serializer (NeoForge: by type): GuideME synchronizes the vanilla serializers,
+     * among them those of {@link #synchronizedRecipeTypes()}. The recipes of other mods' serializers reach the client
+     * only when those mods synchronize them with {@link RecipeSynchronization}.
      */
-    private static List<RecipeSerializer<?>> synchronizedRecipeSerializers() {
-        return List.of(
-                RecipeSerializer.SHAPED_RECIPE,
-                RecipeSerializer.SHAPELESS_RECIPE,
-                RecipeSerializer.TRANSMUTE,
-                RecipeSerializer.ARMOR_DYE,
-                RecipeSerializer.BOOK_CLONING,
-                RecipeSerializer.MAP_CLONING,
-                RecipeSerializer.MAP_EXTENDING,
-                RecipeSerializer.FIREWORK_ROCKET,
-                RecipeSerializer.FIREWORK_STAR,
-                RecipeSerializer.FIREWORK_STAR_FADE,
-                RecipeSerializer.TIPPED_ARROW,
-                RecipeSerializer.BANNER_DUPLICATE,
-                RecipeSerializer.SHIELD_DECORATION,
-                RecipeSerializer.REPAIR_ITEM,
-                RecipeSerializer.DECORATED_POT_RECIPE,
-                RecipeSerializer.BLASTING_RECIPE,
-                RecipeSerializer.SMELTING_RECIPE,
-                RecipeSerializer.SMITHING_TRANSFORM,
-                RecipeSerializer.SMITHING_TRIM);
+    private static void synchronizeVanillaRecipeSerializers() {
+        for (var entry : BuiltInRegistries.RECIPE_SERIALIZER.entrySet()) {
+            if (entry.getKey().identifier().getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) {
+                RecipeSynchronization.synchronizeRecipeSerializer(entry.getValue());
+            }
+        }
     }
 
     @Override
@@ -111,7 +95,7 @@ public class GuideME implements ModInitializer {
         CommandRegistrationCallback.EVENT
                 .register((dispatcher, registryAccess, environment) -> GuideCommand.register(dispatcher));
 
-        synchronizedRecipeSerializers().forEach(RecipeSynchronization::synchronizeRecipeSerializer);
+        synchronizeVanillaRecipeSerializers();
     }
 
     public static Identifier makeId(String path) {

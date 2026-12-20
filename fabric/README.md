@@ -80,7 +80,7 @@ gradlew -PenableFabric :fabric:build :fabric:runFabricGuide -PexactFabricVersion
 - Block models are rendered in scenes through the Fabric Renderer API (`FabricBlockModelRenderer`, with the render
   layer of each quad), without NeoForge's model data.
 - Recipes reach the client through Fabric API's recipe synchronization, which works by recipe serializer (NeoForge:
-  by recipe type). GuideME synchronizes the vanilla serializers of crafting, smelting, blasting and smithing; mods
+  by recipe type). GuideME synchronizes the vanilla serializers (among them those of crafting, smelting, blasting and smithing); mods
   whose guide pages show recipes with their own serializers synchronize those with
   `RecipeSynchronization.synchronizeRecipeSerializer`.
 - Before entering a world, GuideME loads the data packs itself to show recipes; the mods' data packs come from Fabric
