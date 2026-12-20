@@ -44,10 +44,10 @@
 -                });
 -        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post evt) -> newTick = true);
 +        ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> {
-+            // Ignore tooltips that are not shown to the local player, for example while building the search tree
-+            // for the creative menu (in the background). Fabric does not pass the player like NeoForge does.
-+            var minecraft = Minecraft.getInstance();
-+            if (minecraft.player == null || !minecraft.isSameThread()) {
++            // Ignore tooltips built in the background, for example the search tree for the creative menu. NeoForge
++            // compares the tooltip's player with the local player instead (Fabric does not pass the player); both are
++            // null in the main menu, where the hotkey works too.
++            if (!Minecraft.getInstance().isSameThread()) {
 +                return;
 +            }
 +            handleTooltip(stack, flags, lines);
