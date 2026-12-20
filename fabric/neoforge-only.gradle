@@ -10,9 +10,10 @@
 //                                     when upstream changes the file, the build fails until the Fabric version has been
 //                                     reviewed and the hash updated (gradlew :fabric:updateNeoForgeOnlyHashes).
 //
-// checkNeoForgeOnly fails when a shared file uses NeoForge (net.neoforged) or is a NeoForge metadata file without being
-// listed, when a listed file is gone, or when a "replace" hash is outdated. So a new NeoForge file upstream stops the
-// Fabric build instead of being compiled or left out silently.
+// checkNeoForgeOnly fails when a shared file uses NeoForge without being listed (a Java file mentioning net.neoforged,
+// NeoForge metadata, a path with a "neoforge" directory, or a JSON resource with a "neoforge:" id such as NeoForge
+// conditions, model loaders or ingredient types), when a listed file is gone, or when a "replace" hash is outdated. So a
+// new NeoForge file upstream stops the Fabric build instead of being compiled or left out silently.
 
 import java.security.MessageDigest
 
@@ -21,7 +22,7 @@ def listFile = file('neoforge-only.txt')
 def patchesDir = file('patches')
 def patchedRoot = layout.buildDirectory.dir('generated/neoforge-patched')
 // the shared source roots that are scanned (relative to the repository root)
-def scannedRoots = ['src/main/java', 'src/main/resources', 'src/main', 'src/test/java', 'src/testmod/java',
+def scannedRoots = ['src/main/java', 'src/main/resources', 'src/generated/resources', 'src/main', 'src/test/java', 'src/testmod/java',
                     'src/testmod/resources']
 
 static String normalizedText(File f) {
@@ -130,6 +131,9 @@ def checkTask = tasks.register('checkNeoForgeOnly') {
                     neo = normalizedText(f).readLines().any { it.contains('net.neoforged') }
                 } else if (f.name == 'neoforge.mods.toml' || f.name == 'accesstransformer.cfg' || rel.contains('/neoforge/')) {
                     neo = true
+                } else if (f.name.endsWith('.json') || f.name.endsWith('.mcmeta')) {
+                    // NeoForge ids in data and assets, e.g. "neoforge:conditions", "loader": "neoforge:obj"
+                    neo = normalizedText(f).contains('"neoforge:')
                 }
                 if (neo && !listed.containsKey(rel)) {
                     problems << "NEW NeoForge file not in fabric/neoforge-only.txt: ${rel} (add it as drop, patch or replace)"
