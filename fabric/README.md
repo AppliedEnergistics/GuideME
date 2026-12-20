@@ -30,9 +30,12 @@ Each NeoForge-only upstream file is listed in `neoforge-only.txt` with one of th
   Fabric version was written for; when upstream changes that file, the build fails until the change has been ported
   and the hash updated.
 
-`:fabric:checkNeoForgeOnly` (runs before every Fabric build) fails when a file under `../src` uses NeoForge
-(`net.neoforged`) or is NeoForge metadata without being listed. A new NeoForge file upstream therefore stops the
-Fabric build instead of being compiled or left out silently. Uses of NeoForge's extension methods on vanilla classes
+`:fabric:checkNeoForgeOnly` (runs before every Fabric build) fails when a file under `../src` uses NeoForge without
+being listed: a Java file that mentions `net.neoforged`, NeoForge metadata (`neoforge.mods.toml`, the access
+transformer), a file in a `neoforge` directory (such as NeoForge data maps), or a JSON resource (also the generated
+ones) with a `"neoforge:` id (NeoForge conditions, model loaders, ingredient types). A new NeoForge file upstream
+therefore stops the Fabric build instead of being compiled or left out silently. Other NeoForge-only content, such as
+an override of a NeoForge extension method without `@Override`, is not detected. Uses of NeoForge's extension methods on vanilla classes
 (no `net.neoforged` import) fail the Fabric compilation. The ones the shared sources need on `GuiGraphics` and
 `RenderPipeline` are provided on Fabric with the same names (`src/main/java/guideme/fabric/extension`, Loom interface
 injection declared in `fabric.mod.json`, implemented by mixins).
