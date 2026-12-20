@@ -93,4 +93,6 @@ gradlew -PenableFabric :fabric:build :fabric:runFabricGuide -PexactFabricVersion
   in-game key bound to the same key.
 - The client config is `config/guideme.toml` with the same keys, but there is no config screen.
 - The click sound event is registered on both sides (Fabric syncs the sound event registry).
-- Data generation and the NeoForge test framework are not used; the generated resources are shared.
+- Data generation and the NeoForge test framework are not used; the generated resources are shared. The unit tests
+  run in Fabric Loader (fabric-loader-junit); no upstream test of this version needs NeoForge's ephemeral test server,
+  so, unlike the 26.x branches, the Fabric build has no test environment of its own (`src/test`).
