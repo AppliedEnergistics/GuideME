@@ -7,10 +7,17 @@ import com.mojang.brigadier.CommandDispatcher;
 import guideme.Guides;
 import guideme.PageAnchor;
 import guideme.internal.GuideMEClient;
+import guideme.internal.GuideRegistry;
 import guideme.internal.GuidebookText;
 import guideme.internal.command.GuideIdArgument;
 import guideme.internal.command.PageAnchorArgument;
+import guideme.internal.siteexport.ExportFeedbackSink;
+import guideme.internal.siteexport.SiteExporter;
+import java.io.IOException;
+import java.nio.file.Files;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /**
  * The client command /guidemec on Fabric. Same tree as {@code guideme.internal.command.GuideClientCommand}, which is
@@ -28,7 +35,36 @@ public final class FabricGuideClientCommand {
                 argument("guide", GuideIdArgument.argument())
                         .then(literal("export")
                                 .executes(context -> {
-                                    // Not implemented upstream either
+                                    var guideId = GuideIdArgument.getGuide(context, "guide");
+                                    var outputFolder = Minecraft.getInstance().gameDirectory.toPath()
+                                            .resolve("guideme_exports").resolve(guideId.toDebugFileName());
+                                    try {
+                                        Files.createDirectories(outputFolder);
+                                    } catch (IOException e) {
+                                        context.getSource().sendError(Component
+                                                .literal("Failed to create output folder for export: " + outputFolder));
+                                        return 1;
+                                    }
+
+                                    var guide = GuideRegistry.getById(guideId);
+                                    if (guide == null) {
+                                        context.getSource()
+                                                .sendError(Component.literal("Couldn't find guide " + guideId));
+                                        return 1;
+                                    }
+
+                                    new SiteExporter(Minecraft.getInstance(), outputFolder, guide)
+                                            .export(new ExportFeedbackSink() {
+                                                @Override
+                                                public void sendFeedback(Component message) {
+                                                    context.getSource().sendFeedback(message);
+                                                }
+
+                                                @Override
+                                                public void sendError(Component message) {
+                                                    context.getSource().sendError(message);
+                                                }
+                                            });
                                     return 0;
                                 }))
                         .then(literal("open")
