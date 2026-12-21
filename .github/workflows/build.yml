@@ -48,10 +48,11 @@ jobs:
           ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.GPG_KEY_PASSWORD }}
 
       # The Fabric build (fabric/, see fabric/README.md) is not part of the NeoForge build. It fails when files it
-      # replaces or patches changed upstream until the Fabric port has been updated, which does not fail CI.
+      # replaces or patches changed upstream until the Fabric port has been updated, which does not fail CI. Remapping
+      # the jar needs more than the default heap of the Gradle daemon (512 MiB).
       - name: Build the Fabric jar
         continue-on-error: true
-        run: ./gradlew -PenableFabric :fabric:build --max-workers 1
+        run: ./gradlew -PenableFabric -Dorg.gradle.jvmargs=-Xmx4g :fabric:build --max-workers 1
 
       # Always upload test results
       - name: Merge Test Reports
