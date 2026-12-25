@@ -25,6 +25,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Adds a "Hold X to show guide" tooltip
@@ -45,6 +46,9 @@ public final class OpenGuideHotkey {
     private static int ticksKeyHeld;
     // Is the key to open currently held
     private static boolean holding;
+    // Set when the key was held long enough
+    @Nullable
+    private static FoundPage pageToOpen;
 
     private OpenGuideHotkey() {
     }
@@ -62,7 +66,10 @@ public final class OpenGuideHotkey {
                     }
                     handleTooltip(evt.getItemStack(), evt.getFlags(), evt.getToolTip());
                 });
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post evt) -> newTick = true);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post evt) -> {
+            newTick = true;
+            openPendingPage();
+        });
     }
 
     private static void handleTooltip(ItemStack itemStack, TooltipFlag tooltipFlag, List<Component> lines) {
@@ -169,15 +176,7 @@ public final class OpenGuideHotkey {
         if (holding) {
             if (ticksKeyHeld < TICKS_TO_OPEN && ++ticksKeyHeld == TICKS_TO_OPEN) {
                 if (!guidebookPages.isEmpty()) {
-                    var foundPage = guidebookPages.getFirst();
-                    var guide = foundPage.guide();
-
-                    if (Minecraft.getInstance().gui.screen() instanceof GuideUiHost uiHost
-                            && uiHost.getGuide() == guide) {
-                        uiHost.navigateTo(foundPage.page());
-                    } else {
-                        GuideMEClient.openGuideAtAnchor(guide, foundPage.page());
-                    }
+                    pageToOpen = guidebookPages.getFirst();
                     // Reset the ticks held immediately to avoid reopening another page if
                     // our cursors lands on an item
                     ticksKeyHeld = 0;
@@ -188,6 +187,26 @@ public final class OpenGuideHotkey {
             }
         } else {
             ticksKeyHeld = Math.max(0, ticksKeyHeld - 2);
+        }
+    }
+
+    /**
+     * Changing the page or screen releases the textures of the current page. Doing that while a frame is being rendered
+     * would crash, since draws that use those textures may still be pending.
+     */
+    private static void openPendingPage() {
+        var foundPage = pageToOpen;
+        if (foundPage == null) {
+            return;
+        }
+        pageToOpen = null;
+
+        var guide = foundPage.guide();
+        if (Minecraft.getInstance().gui.screen() instanceof GuideUiHost uiHost
+                && uiHost.getGuide() == guide) {
+            uiHost.navigateTo(foundPage.page());
+        } else {
+            GuideMEClient.openGuideAtAnchor(guide, foundPage.page());
         }
     }
 
